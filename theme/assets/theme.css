@@ -49,7 +49,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* define variables */
 :root {
-  --footer-height: 40px;
+  --footer-height: 64px;
   --appbar-title-indent: 72px; 
 }
 
@@ -512,39 +512,110 @@ color: %color:On Primary%;
 .anvil-highlight .app-bar > .app-bar-nav .placeholder { outline: 1px dotted #ccc; }
 .anvil-highlight .app-bar > .title > .placeholder { display:block; }
 
-/*.footer > .footer-slot {float:left;  margin-left: -61px; margin-right: -61px }*/
-.footer {
+/* ---------- Footer: logo + licence line (fixed, slim) ---------- */
+.structure ~ .footer {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;                   /* old rule tied this to --footer-height */
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  /* top | right (matches content's 2% right padding) | bottom | left (matches sidebar text) */
+  padding: 10px 2% calc(10px + env(safe-area-inset-bottom)) 16px;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
 }
-
-.footer > .footer-nav {
-  width: 240px;
-  flex-shrink: 0;
-  padding: 8px 16px;
-}
-
-.footer > .footer-slot {
-  flex: 1;
+.footer .anvil-component,
+.footer .anvil-component p {
+  line-height: 1.4;
   margin: 0;
-  padding: 8px 24px;
+  font-weight: 400 !important;
+}
+.footer > .footer-nav { flex: 0 0 auto; padding: 0; }
+.footer > .footer-nav .anvil-component { height: auto !important; }
+.footer > .footer-nav img {
+  height: 48px !important;         /* bigger logo; change this number to taste */
+  width: auto !important;
+}
+.footer > .footer-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  text-align: right;
 }
 
 @media (max-width: 998px) {
-  .footer > .footer-nav {
-    width: auto;
-    padding: 4px 8px;
+  .structure ~ .footer {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
   }
+  .footer > .footer-nav,
+  .footer > .footer-nav .anvil-component { min-width: 200px; }
   .footer > .footer-nav img {
-    max-height: 24px;
-    width: auto;
+    height: auto !important;
+    min-height: 48px;
+    width: 200px !important;       /* about 48px tall, never tiny */
+    max-width: 65vw;
+    object-fit: contain;
   }
   .footer > .footer-slot {
-    padding: 4px 8px;
-    font-size: 10px;
+    flex: 0 0 auto;
+    width: 100%;
+    text-align: center;
   }
+  .footer > .footer-slot .anvil-component {
+    text-align: center !important;
+    font-size: 11px !important;
+    line-height: 1.35;
+  }
+  .footer > .footer-slot a { padding: 0 2px; }
   .footer > .footer-slot img {
-    max-height: 16px;
+    height: 1.3em !important;
+    max-height: 1.3em !important;
+    max-width: none !important;
+    width: auto !important;
+    margin-left: .25em !important;
   }
+}
+
+@media print { .footer { display: none; } }
+
+/* ---------- Sidebar: end exactly where the footer begins ---------- */
+.nav-holder .left-nav {
+  height: auto !important;                 /* replaces the calc() with the 56px guess */
+  bottom: var(--footer-height) !important;
+}
+
+/* ---------- Territory acknowledgement: bottom of the sidebar ---------- */
+.left-nav > .column-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  box-sizing: border-box;
+}
+.left-nav > .column-panel > .anvil-panel-section:last-child {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(24, 44, 86, .15);
+  width: 0;                        /* contributes nothing to the sidebar's width... */
+  min-width: 100%;                 /* ...but still fills it, so the text wraps inside */
+}
+.left-nav > .column-panel > .anvil-panel-section:last-child .anvil-component,
+.left-nav > .column-panel > .anvil-panel-section:last-child p {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: %color:On Surface Variant%;
+  margin: 0;
+}
+  
   .app-bar > .app-bar-nav img {
     max-height: 30px;
     width: auto;
@@ -1650,5 +1721,78 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   .app-bar .anvil-role-beta-pill,
   .app-bar > .title :has(> .anvil-role-beta-pill) {
     display: none !important;
+  }
+}
+
+/* ---------- Territory acknowledgement: bottom of the sidebar ---------- */
+.left-nav > .column-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;                  /* fill the sidebar's height */
+  box-sizing: border-box;
+}
+.left-nav > .column-panel > .anvil-panel-section:last-child {
+  margin-top: auto;                /* pushes it to the bottom */
+  padding-top: 16px;
+  border-top: 1px solid rgba(24, 44, 86, .15);
+}
+.left-nav > .column-panel > .anvil-panel-section:last-child .anvil-component,
+.left-nav > .column-panel > .anvil-panel-section:last-child p {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: %color:On Surface Variant%;
+  margin: 0;
+}
+
+/* Menu (hamburger) icon: always white, with a subtle white halo on hover/tap */
+.app-bar > .sidebar-toggle,
+.app-bar > .sidebar-toggle:link,
+.app-bar > .sidebar-toggle:visited,
+.app-bar > .sidebar-toggle:hover,
+.app-bar > .sidebar-toggle:focus,
+.app-bar > .sidebar-toggle:active,
+.app-bar > .sidebar-toggle .fa {
+  color: %color:On Primary% !important;       /* white */
+}
+.app-bar > .sidebar-toggle,
+.app-bar > .sidebar-toggle:focus {
+  background: transparent !important;
+  outline: none;
+}
+.app-bar > .sidebar-toggle:hover,
+.app-bar > .sidebar-toggle:active {
+  background: rgba(255, 255, 255, .15) !important;   /* replaces the light-blue pill */
+}
+.app-bar > .sidebar-toggle:focus-visible {
+  outline: 2px solid #9FDFE3;                 /* brand teal tint, for keyboard users */
+  outline-offset: 2px;
+}
+
+@media (max-width: 998px) {
+  .app-bar > .sidebar-toggle:not(.anvil-designer-only) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 22px;
+  }
+}
+
+/* Menu button: turns into a close (X) with a soft circle while the drawer is open */
+.app-bar > .sidebar-toggle {
+  border-radius: 50%;
+  transition: background-color .2s ease;
+}
+@media (max-width: 998px) {
+  html.menu-open .app-bar > .sidebar-toggle {
+    background: rgba(255, 255, 255, .16) !important;
+  }
+  html.menu-open .app-bar > .sidebar-toggle .fa-bars::before {
+    content: "\f00d";             /* Font Awesome "times" (X) */
   }
 }
