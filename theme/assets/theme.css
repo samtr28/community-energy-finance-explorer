@@ -328,16 +328,15 @@ color: %color:On Primary Container%;
 .nav-holder .left-nav, .left-nav-placeholder {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(0deg, %color:Primary Overlay 1%, %color:Primary Overlay 1%), %color:Background%; */
-/*   border-right: 1px solid #e0e0e0; */
+  background: %color:Supporting Neutral 2%;
+  /* border-right: 1px solid #e0e0e0; */
   font-size: 18px;
   font-weight: 700;
-  color: %color:On Surface Variant%; 
+  color: %color:Navy%;
   overflow-x: hidden;
   overflow-y: auto;
   position: fixed;
-/*   top: 54px; */
-  /*height: calc(100% - 175px)  !important; /*todo: fix on mobile*/ 
+  /* top: 54px; */
   height: calc(100vh - %anvil-banner-height% - 56px - var(--footer-height)) !important;
 }
 
@@ -406,31 +405,27 @@ color: %color:On Primary Container%;
 */
 
 .left-nav a, .left-nav .anvil-label, .left-nav .anvil-label.left_edge-icon, .left-nav .anvil-label.right_edge-icon {
-  color: %color:On Surface Variant%;
+  color: %color:Navy%;
   margin: 0 -8px;
   padding: 4px 16px;
   border-radius: 100px;
   /* added */
-  background: linear-gradient(0deg, %color:Dark Overlay 1%, %color:Dark Overlay 1%), linear-gradient(0deg, %color:Primary Overlay 1%, %color:Primary Overlay 1%), %color:Background%;
+  background: %color:Supporting Neutral 2%;
 }
 .left-nav .anvil-component.left_edge-icon {
   padding-left: 72px;
 }
 .left-nav a:hover, .app-bar a:hover, .app-bar a:active {
-  /* changed
-  background: linear-gradient(0deg, %color:Dark Overlay 1%, %color:Dark Overlay 1%), linear-gradient(0deg, %color:Primary Overlay 1%, %color:Primary Overlay 1%), %color:Background%;
-opacity: 100%;
-  ADDED BELOW */
-  background: %color:Primary Container%;
+  background: %color:Navy Lightest 2%;
   opacity: 100%;
 }
-.left-nav a.anvil-role-selected, .app-bar a.anvil-role-selected  {
-  background-color: %color:Primary%;
-  color: %color:On Primary%;
+.left-nav a.anvil-role-selected, .app-bar a.anvil-role-selected {
+  background-color: %color:Navy%;
+  color: %color:White%;
 }
 .left-nav a.anvil-role-selected:hover, .app-bar a.anvil-role-selected:hover {
-  background: linear-gradient(0deg, %color:Dark Overlay 1%, %color:Dark Overlay 1%), %color:Primary%;
-color: %color:On Primary%;
+  background-color: %color:Navy Dark%;
+  color: %color:White%;
 }
 
 /* Sidebar nav text */
@@ -449,7 +444,7 @@ color: %color:On Primary%;
   color: #005493;  /* icon color on hover */
 }
 .left-nav a.anvil-role-selected .anvil-component-icon {
-  color: %color:On Primary%;  /* icon color when selected */
+  color: %color:White%;  /* icon color when selected */
 }
 /* DONE ADDING ICON STYLING */
 
