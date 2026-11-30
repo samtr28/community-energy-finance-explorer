@@ -60,13 +60,25 @@ color_scheme:
   - {color: '#81B5B0', name: Green Lighter 2}
   - {color: '#abceca', name: Green Lightest 1}
   - {color: '#d5e6e5', name: Green Lightest 2}
-  - {color: '#000000', name: Yellow}
+  - {color: '#f5aa1c', name: Yellow}
   - {color: '#AC7714', name: 'Yellow Dark '}
   - {color: '#f7bb49', name: Yellow Lighter 1}
-  - {color: '#000000', name: Yellow Lighter 2}
-  - {color: '#000000', name: Yellow Lightest 1}
+  - {color: '#F9CC77', name: Yellow Lighter 2}
+  - {color: '#fbdda4', name: Yellow Lightest 1}
   - {color: '#fdedd2', name: Yellow Lightest 2}
-  - {color: '#000000', name: Brick red}
+  - {color: '#CFEAE9', name: Supporting Neutral 1}
+  - {color: '#f3f5f7', name: Supporting Neutral 2}
+  - {color: '#882922', name: Brick Red}
+  - {color: '#b2746f', name: Brick Red Lighter}
+  - {color: '#d5b4b2', name: Brick Red Lightest}
+  - {color: '#ED781B', name: Orange}
+  - {color: '#a65412', name: 'Orange Dark '}
+  - {color: '#f6bc8d', name: Orange Lightest}
+  - {color: '#8462B5', name: Purple}
+  - {color: '#B54E81', name: Pink}
+  - {color: '#C6CC76', name: 'Lime Green '}
+  - {color: '#9A928C', name: 'Grey '}
+  - {color: '#e2dcd9', name: Sand}
   preset_groups:
   - name: Colour Scheme
     options:
