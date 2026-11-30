@@ -39,6 +39,7 @@
     <div class="placeholder anvil-designer-only" anvil-if-slot-empty="footer-slot" anvil-drop-here>Drop a FlowPanel or Label or Link Component here</div>
   </div>
 </div>
+</div>
  
 <script>
   var ln = $('.structure > .nav-holder > .left-nav');
@@ -46,6 +47,7 @@
   var appBar = $('.app-bar')[0];
   
   function hideSidebar() {
+    document.documentElement.classList.remove('menu-open');
     ln.animate({left: -ln.outerWidth()}, function() {
       ln.removeClass("in-transition shown").addClass("hidden");
       $('.nav-shield').removeClass("shown");
@@ -57,6 +59,7 @@
   }
   
   function showSidebar() {
+    document.documentElement.classList.add('menu-open');
     $('.nav-shield').addClass("shown");
     ln.addClass("shown").removeClass("hidden").css({left: "-100%"}).css({left: -ln.outerWidth()}).animate({left: 0}, function() {
       ln.removeClass("in-transition");
@@ -109,11 +112,11 @@
         //add left margin to content to make room for left-nav or left-nav-placeholder
         $('.content').css({'margin-left': Math.max(ln.outerWidth(), lnp.outerWidth()).toString() + 'px'});
         $('.content').css({'margin-top': appBar.clientHeight.toString() + 'px'})
-        ln.css({'top': topMargin.toString() + 'px'})
+        ln.css({'top': appBar.clientHeight.toString() + 'px'})
       } else {
         //if not in Anvil designer, content gets no left margin because left-nav will be a modal overlay
         $('.content').css({'margin-left': '0px'});
-        ln.css({'top': '0px'})
+        ln.css({'top': topMargin.toString() + 'px'})
         //add top margin to content
         $('.content').css({'margin-top': topMargin.toString() + 'px'});
       }
@@ -138,6 +141,20 @@
   // Re-measure whenever the header changes height (logo/fonts loading, title wrapping)
   if (window.ResizeObserver) {
     new ResizeObserver(function() { addMarginToContent(); }).observe(appBar);
+  }
+
+  // Keep page content and sidebar clear of the fixed footer, however tall it gets
+  function syncFooterHeight() {
+    var f = document.querySelector('.footer');
+    var c = document.querySelector('.content');
+    if (!f) return;
+    document.documentElement.style.setProperty('--footer-height', f.offsetHeight + 'px');
+    if (c) c.style.paddingBottom = (f.offsetHeight + 10) + 'px';
+  }
+  syncFooterHeight();
+  window.addEventListener('resize', syncFooterHeight);
+  if (window.ResizeObserver) {
+    new ResizeObserver(syncFooterHeight).observe(document.querySelector('.footer'));
   }
 </script>
 
