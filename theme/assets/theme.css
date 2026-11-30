@@ -481,7 +481,7 @@ color: %color:On Primary%;
   font-size: 20px;
 
 
-  background-color: %color:On Primary Container%;
+  background-color: %color:Navy%;
   transition: background-color 250ms;
   -webkit-transition: background-color 250ms;
   -moz-transition: background-color 250ms;
@@ -1279,7 +1279,7 @@ footer a, .footer .anvil-component {
 }
 .footer a:hover, .footer a:active {
   color: #eee; text-decoration: none;
-  background-color: %color:Primary 700%;
+  background-color: %color:Navy%;
 }
 .footer a .link-text {
   padding: 0 4px;
@@ -1753,7 +1753,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 .app-bar > .sidebar-toggle:focus,
 .app-bar > .sidebar-toggle:active,
 .app-bar > .sidebar-toggle .fa {
-  color: %color:On Primary% !important;       /* white */
+  color: %color:White% !important;       /* white */
 }
 .app-bar > .sidebar-toggle,
 .app-bar > .sidebar-toggle:focus {

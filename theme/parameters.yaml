@@ -79,6 +79,7 @@ color_scheme:
   - {color: '#C6CC76', name: 'Lime Green '}
   - {color: '#9A928C', name: 'Grey '}
   - {color: '#e2dcd9', name: Sand}
+  - {color: '#FFFFFF', name: White}
   preset_groups:
   - name: Colour Scheme
     options:
