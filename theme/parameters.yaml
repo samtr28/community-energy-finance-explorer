@@ -67,6 +67,7 @@ color_scheme:
   - {color: '#000000', name: Yellow Lighter 2}
   - {color: '#000000', name: Yellow Lightest 1}
   - {color: '#fdedd2', name: Yellow Lightest 2}
+  - {color: '#000000', name: Brick red}
   preset_groups:
   - name: Colour Scheme
     options:
