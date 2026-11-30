@@ -43,25 +43,25 @@ color_scheme:
   - {color: '#a3abbB', name: Navy Lightest 1}
   - {color: '#d1d5dd', name: Navy Lightest 2}
   - {color: '#0fafb9', name: Teal}
-  - {color: '#0a7a83', name: 'Teal Dark '}
+  - {color: '#0a7a83', name: Teal Dark}
   - {color: '#3FBFC7', name: Teal Lighter 1}
   - {color: '#6fcfd5', name: Teal Lighter 2}
   - {color: '#9fdfe3', name: Teal Lightest 1}
   - {color: '#cfeff1', name: Teal Lightest 2}
   - {color: '#005493', name: Blue}
-  - {color: '#003B67', name: 'Blue Dark '}
+  - {color: '#003B67', name: Blue Dark}
   - {color: '#3376a9', name: Blue Lighter 1}
   - {color: '#6698bE', name: Blue Lighter 2}
   - {color: '#99bbd4', name: Blue Lightest 1}
   - {color: '#ccdDe9', name: Blue Lightest 2}
-  - {color: '#2d847b', name: 'Green '}
-  - {color: '#1F5C56', name: 'Green Dark '}
+  - {color: '#2d847b', name: Green}
+  - {color: '#1F5C56', name: Green Dark}
   - {color: '#579d95', name: Green Lighter 1}
   - {color: '#81B5B0', name: Green Lighter 2}
   - {color: '#abceca', name: Green Lightest 1}
   - {color: '#d5e6e5', name: Green Lightest 2}
   - {color: '#f5aa1c', name: Yellow}
-  - {color: '#AC7714', name: 'Yellow Dark '}
+  - {color: '#AC7714', name: Yellow Dark}
   - {color: '#f7bb49', name: Yellow Lighter 1}
   - {color: '#F9CC77', name: Yellow Lighter 2}
   - {color: '#fbdda4', name: Yellow Lightest 1}
