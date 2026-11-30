@@ -35,7 +35,6 @@ color_scheme:
   - {color: 'rgb(245, 170, 28,0.15)', name: Tertiary Overlay 1}
   - {color: 'rgba(126, 87, 15,0.15)', name: Tertiary Overlay 2}
   - {color: 'rgb(198, 53, 39,0.15)', name: Error container}
-  - {color: '#f5aa1c ', name: Yellow}
   - {color: '#087A83', name: Dark Teal}
   - {color: '#182C56', name: Navy}
   - {color: '#111f3c', name: Navy Dark}
@@ -67,6 +66,7 @@ color_scheme:
   - {color: '#000000', name: Yellow Lighter 2}
   - {color: '#000000', name: Yellow Lightest 1}
   - {color: '#fdedd2', name: Yellow Lightest 2}
+  - {color: '#000000', name: Brick red}
   preset_groups:
   - name: Colour Scheme
     options:
