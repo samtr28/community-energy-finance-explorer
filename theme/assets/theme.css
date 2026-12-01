@@ -1791,3 +1791,55 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
     content: "\f00d";             /* Font Awesome "times" (X) */
   }
 }
+
+/* ===== V2 OVERVIEW: header + number cards ===== */
+.anvil-role-v2-hero {
+  position: relative;
+  overflow: hidden;
+  background: %color:Navy%;
+  border-radius: 20px;
+  padding: 40px 40px 120px !important;
+}
+.anvil-role-v2-hero::before {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 40%;
+  background: url('_/theme/Graphics/dots_glowing.png') no-repeat center right / cover;
+  pointer-events: none;
+}
+.anvil-role-v2-hero > * { position: relative; z-index: 1; }
+
+.anvil-role-v2-page-label,
+.anvil-role-v2-page-label .anvil-m3-text {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: %color:Teal% !important;
+}
+
+.anvil-role-v2-overlap-row {
+  position: relative;
+  z-index: 2;
+  margin-top: -96px !important;
+  padding: 0 32px !important;
+}
+.anvil-role-v2-stat-card {
+  background: %color:White%;
+  border-radius: 16px;
+  padding: 24px !important;
+  filter: drop-shadow(0 6px 14px rgba(24, 44, 86, 0.14));
+  height: 100%;
+}
+
+.anvil-role-v2-hero-heading,
+.anvil-role-v2-hero-heading .anvil-m3-heading {
+  max-width: 60%;
+}
+@media (max-width: 800px) {
+  .anvil-role-v2-hero-heading,
+  .anvil-role-v2-hero-heading .anvil-m3-heading {
+    max-width: 100%;
+  }
+}
