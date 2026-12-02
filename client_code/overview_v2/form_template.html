@@ -2,7 +2,7 @@
   <anvil-block slot="content_slot">
     <anvil-component type="ColumnPanel" name="page_content" prop:role="v2-page" container:full_width_row="true">
       <anvil-component type="ColumnPanel" name="header_card" prop:role="v2-hero" container:grid_position="YBIVKP,KTTOBF" container:full_width_row="true">
-        <anvil-component type="m3._Components.Text" name="page_label" prop:text="Overview" prop:role="v2-page-label" prop:scale="medium" container:grid_position="UPXWGJ,RILYSX" container:full_width_row="true"></anvil-component>
+        <anvil-component type="m3._Components.Text" name="page_label" prop:text="Overview" prop:role="v2-page-label" prop:scale="medium" prop:style="label" container:grid_position="UPXWGJ,RILYSX" container:full_width_row="true"></anvil-component>
         <anvil-component type="m3._Components.Heading" name="main_heading" prop:bold="true" prop:font_family="" prop:scale="large" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Learn how communities are funding clean energy projects, and how financing and ownership models shape outcomes." prop:text_color="theme:White" prop:role="v2-hero-heading" container:grid_position="WJUKSL,SCULJU" container:full_width_row="true"></anvil-component>
       </anvil-component>
       <anvil-component type="ColumnPanel" name="number_row" prop:role='["v2-overlap-row","equal-height"]' prop:col_widths='"{\"JSMLVW\":15,\"ZHQPFR\":15,\"TOPROB\":30}"' container:grid_position="HSYLAW,LDTCYY" container:full_width_row="true">
@@ -20,11 +20,10 @@
           </anvil-component>
         </anvil-component>
         <anvil-component type="ColumnPanel" name="add_project_card" prop:role="v2-stat-card" prop:background="theme:Yellow Lightest 2" container:grid_position="CXTSHM,TOPROB" container:full_width_row="true">
-          <anvil-component type="m3._Components.Heading" name="card_header_2" prop:bold="true" prop:font_family="" prop:scale="small" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Add your project" prop:text_color="theme:On Tertiary Container" container:grid_position="WESHUO,VXXFWP"></anvil-component>
-          <anvil-component type="RichText" name="rich_text_6" prop:content="<h3>Add your project</h3>
+          <anvil-component type="RichText" name="rich_text_6" prop:content="<h3>Share your project's story</h3>
 <p>How was your project financed, who owns it, and how does it benefit the community? Help others learn from your project.</p>
 {survey-button} " prop:font_size="null" prop:foreground="theme:On Tertiary Container" prop:format="restricted_html" container:grid_position="PGZPZU,RRKQHC">
-            <anvil-component type="m3._Components.Link" name="survey_link" prop:role="button-link" prop:bold="true" prop:align="left" prop:background_color="theme:Yellow" prop:icon="ar" prop:underline="false" prop:text_color="theme:On Secondary" prop:url="https://redcap.link/comm_energy" prop:border="" prop:font_size="18" prop:spacing='{"margin":["16",null,null,null],"padding":["4","16","4","16"]}' prop:text="" container:slot="survey-button"></anvil-component>
+            <anvil-component type="m3._Components.Link" name="survey_link" prop:role="button-link" prop:bold="true" prop:align="left" prop:background_color="theme:Yellow" prop:icon="mi:arrow_right_alt" prop:underline="false" prop:text_color="theme:On Secondary" prop:url="https://redcap.link/comm_energy" prop:border="" prop:font_size="18" prop:spacing='{"margin":["16",null,null,null],"padding":["4","16","4","16"]}' prop:text="Add your project" container:slot="survey-button"></anvil-component>
           </anvil-component>
         </anvil-component>
       </anvil-component>

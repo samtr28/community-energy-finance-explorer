@@ -1793,42 +1793,56 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 }
 
 /* ===== V2 OVERVIEW: header + number cards ===== */
+
+/* Page wrapper: max width, centred, doesn't clip children */
 .anvil-role-v2-page {
-  max-width: 1280px;
+  position: relative;
+  max-width: 1600px;
   margin-left: auto !important;
   margin-right: auto !important;
 }
+.anvil-role-v2-page,
+.anvil-role-v2-page .anvil-panel-section,
+.anvil-role-v2-page .anvil-panel-section-container,
+.anvil-role-v2-page .anvil-panel-row,
+.anvil-role-v2-page .anvil-panel-col {
+  overflow: visible !important;
+}
 
+/* Navy header card */
 .anvil-role-v2-hero {
   position: relative;
   overflow: hidden;
   background: %color:Navy%;
   border-radius: 20px;
-  padding: 40px 40px 120px !important;
+  padding: 40px 32px 120px !important;
 }
 .anvil-role-v2-hero::before {
   content: "";
   position: absolute;
-  top: 0; right: 24px; bottom: 96px;
-  width: 33%;
-  background: url('_/theme/Graphics/dots_glowing.png') no-repeat center right / contain;
+  top: 0; right: 0; bottom: 0;
+  width: 50%;
+  background: url('_/theme/Graphics/dots_glowing.png') no-repeat center 30% / cover;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 25%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 25%);
   pointer-events: none;
 }
 .anvil-role-v2-hero > * { position: relative; z-index: 1; }
 
+/* Small uppercase label above the heading */
 .anvil-role-v2-page-label,
 .anvil-role-v2-page-label .anvil-m3-text {
-  font-size: 13px !important;
+  font-size: 16px !important;
   font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: %color:Teal% !important;
 }
 
-/* Heading is as wide as the first two number cards */
+/* Heading: slightly wider than the first two number cards */
 .anvil-role-v2-hero-heading,
 .anvil-role-v2-hero-heading .anvil-m3-heading {
-  max-width: 66%;
+  max-width: 56%;
 }
 @media (max-width: 800px) {
   .anvil-role-v2-hero-heading,
@@ -1838,11 +1852,17 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   .anvil-role-v2-hero::before { display: none; }
 }
 
+/* Row of cards that overlaps the bottom of the header card */
 .anvil-role-v2-overlap-row {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
+  max-width: 100%;
   margin-top: -96px !important;
   padding: 0 32px 32px !important;
+}
+.designer .anvil-role-v2-overlap-row {
+  margin-top: 0 !important;
 }
 .anvil-role-v2-overlap-row,
 .anvil-role-v2-overlap-row .anvil-panel-section,
@@ -1851,22 +1871,34 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 .anvil-role-v2-overlap-row .anvil-panel-col {
   overflow: visible !important;
 }
+
+/* Number cards and add-your-project card */
 .anvil-role-v2-stat-card {
   background: %color:White%;
   border-radius: 16px;
-  padding: 24px !important;
+  padding: 6px 24px 14px !important;
   filter: drop-shadow(0 4px 12px rgba(24, 44, 86, 0.14));
   height: 100%;
 }
+.anvil-role-v2-stat-card .anvil-panel-section-container,
+.anvil-role-v2-stat-card .anvil-panel-row {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+.anvil-role-v2-stat-card .anvil-m3-heading,
+.anvil-role-v2-stat-card .anvil-m3-text {
+  margin-top: 0 !important;
+  line-height: 1.15;
+}
 
-/* Add-your-project card: heading, text, and button in one rich text */
+/* Add-your-project card: heading, text and button in one rich text */
 .anvil-role-v2-add-text h3 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: 22px;
   font-weight: 700;
   color: %color:Navy%;
 }
-.anvil-role-v2-add-text p { margin: 0 0 14px; }
+.anvil-role-v2-add-text p { margin: 0 0 10px; }
 .anvil-role-v2-add-text a {
   display: inline-flex;
   align-items: center;
