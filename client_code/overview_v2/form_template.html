@@ -1,0 +1,107 @@
+<anvil-form layout="M3_App_3.Base" on:show="self.form_show">
+  <anvil-block slot="content_slot">
+    <anvil-component type="ColumnPanel" name="page_content" prop:role="v2-page" container:full_width_row="true">
+      <anvil-component type="ColumnPanel" name="header_card" prop:role="v2-hero" container:grid_position="YBIVKP,KTTOBF" container:full_width_row="true">
+        <anvil-component type="m3._Components.Text" name="page_label" prop:text="Overview" prop:role="v2-page-label" prop:scale="medium" prop:style="label" container:grid_position="UPXWGJ,RILYSX" container:full_width_row="true"></anvil-component>
+        <anvil-component type="m3._Components.Heading" name="main_heading" prop:bold="true" prop:font_family="" prop:scale="large" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Learn how communities are funding clean energy projects, and how financing and ownership models shape outcomes." prop:text_color="theme:White" prop:role="v2-hero-heading" container:grid_position="WJUKSL,SCULJU" container:full_width_row="true"></anvil-component>
+      </anvil-component>
+      <anvil-component type="ColumnPanel" name="number_row" prop:role='["v2-overlap-row","equal-height"]' prop:col_widths='"{\"JSMLVW\":15,\"ZHQPFR\":15,\"TOPROB\":30}"' container:grid_position="HSYLAW,LDTCYY" container:full_width_row="true">
+        <anvil-component type="ColumnPanel" name="projects_card" prop:role="v2-stat-card" container:grid_position="CXTSHM,JSMLVW" container:full_width_row="true">
+          <anvil-component type="RichText" name="rich_text_4" prop:align="left" prop:content="{stat1}<br>{desc1}
+" prop:format="restricted_html" container:grid_position="FNRWDA,TAGHUO">
+            <anvil-component type="m3._Components.Heading" name="project_number" prop:align="left" prop:font_family="" prop:style="display" prop:text_color="theme:Teal Dark" prop:scale="large" container:slot="stat1"></anvil-component>
+            <anvil-component type="m3._Components.Heading" name="project_number_caption" prop:align="left" prop:bold="true" prop:font_size="null" prop:scale="medium" prop:spacing='{"margin":["-20",null,null,null]}' prop:style="title" prop:text="projects" prop:text_color="" container:slot="desc1"></anvil-component>
+          </anvil-component>
+        </anvil-component>
+        <anvil-component type="ColumnPanel" name="funding_card" prop:role="v2-stat-card" container:grid_position="CXTSHM,ZHQPFR" container:full_width_row="true">
+          <anvil-component type="RichText" name="rich_text_5" prop:align="left" prop:content="{stat2}<br>{desc2}" prop:format="restricted_html" container:grid_position="XJOKZX,UIUVGP">
+            <anvil-component type="m3._Components.Heading" name="total_funding_caption" prop:align="left" prop:bold="true" prop:font_size="null" prop:scale="medium" prop:spacing='{"margin":["-20",null,null,null]}' prop:style="title" prop:text="in funding accounted" prop:text_color="" container:slot="desc2"></anvil-component>
+            <anvil-component type="m3._Components.Heading" name="total_funding_number" prop:align="left" prop:font_family="" prop:style="display" prop:text_color="theme:Teal Dark" prop:scale="large" container:slot="stat2"></anvil-component>
+          </anvil-component>
+        </anvil-component>
+        <anvil-component type="ColumnPanel" name="add_project_card" prop:role="v2-stat-card" prop:background="theme:Yellow Lightest 2" container:grid_position="CXTSHM,TOPROB" container:full_width_row="true">
+          <anvil-component type="RichText" name="rich_text_6" prop:content="<h3>Share your project's story</h3>
+<p>How was your project financed, who owns it, and how does it benefit the community? Help others learn from your project.</p>
+{survey-button} " prop:font_size="null" prop:foreground="theme:On Tertiary Container" prop:format="restricted_html" container:grid_position="PGZPZU,RRKQHC">
+            <anvil-component type="m3._Components.Link" name="survey_link" prop:role="button-link" prop:bold="true" prop:align="left" prop:background_color="theme:Yellow" prop:icon="mi:arrow_right_alt" prop:underline="false" prop:text_color="theme:On Secondary" prop:url="https://redcap.link/comm_energy" prop:border="" prop:font_size="18" prop:spacing='{"margin":["16",null,null,null],"padding":["4","16","4","16"]}' prop:text="Add your project" container:slot="survey-button"></anvil-component>
+          </anvil-component>
+        </anvil-component>
+      </anvil-component>
+    </anvil-component>
+    <anvil-component type="ColumnPanel" name="parked" prop:visible="false" container:full_width_row="true">
+      <anvil-component type="FlowPanel" name="title_panel" prop:align="left" prop:gap="huge" prop:spacing='{"margin":["0",null,"0",null]}' prop:vertical_align="middle" container:grid_position="ZASMVX,OFAUPQ" container:full_width_row="true">
+        <anvil-component type="m3._Components.Heading" name="title" prop:font_family="" prop:font_size="null" prop:icon_size="0" prop:line_height="" prop:role="null" prop:scale="large" prop:style="headline" prop:text="Overview"></anvil-component>
+      </anvil-component>
+      <anvil-component type="ColumnPanel" name="column_panel_1" prop:col_spacing="large" prop:col_widths='"{\"DCBHVQ\":31,\"ANKGAX\":29}"' container:grid_position="YDSDFS,JCVGQR" container:full_width_row="true">
+        <anvil-component type="RichText" name="rich_text_1" prop:content="<p>Communities everywhere in Canada are building solar, wind, storage, efficiency, and other clean energy projects, but the <b><i>financing story</b></i> is often invisible or hard to find in an easily comparable format. What mix of grants, loans, community investment, and partnerships made a project possible? In finance terms, that mix is the project's <b>capital stack</b>: the &quot;layers&quot; of funding that add up to the total project cost. </p><p>{slot}</p>
+
+<p><b>Ownership matters too.</b> It shapes who makes decisions, where benefits flow, and whether value stays in the community over the long term.</p><p> {slot1}</p>
+
+<p><b>Project outcomes and impacts</b> show what success looks like in practice, including jobs created, greenhouse gas reductions, and other community benefits. </p><p>{slot2}</p>
+
+<p>This Navigator makes financing, ownership, and outcomes easier to see through dashboards, maps, case studies, and accessible financial education resources.</p>
+
+<p>While many tools track energy investment at a broad level, and others list projects or ownership, our Navigator connects these at the community-project level by making financing structures, ownership models, and outcomes <i><b>visible, comparable, and learnable</i></b>. The result is practical peer learning that helps communities move faster and helps more community-led projects get built. </p>" prop:font_size="null" prop:format="restricted_html" prop:role="lead" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ XNPYLO,ZMOTXZ">
+          <anvil-component type="m3._Components.Link" name="owner_btn" prop:background_color="" prop:bold="true" prop:icon="mi:arrow_forward" prop:icon_size="18" prop:text="Ownership models data" prop:text_color="theme:Primary" on:click="self.owner_btn_click" container:slot="slot1"></anvil-component>
+          <anvil-component type="m3._Components.Link" name="outcomes_btn" prop:background_color="" prop:bold="true" prop:icon="mi:arrow_forward" prop:icon_size="18" prop:text="See project outcomes and impacts" prop:text_color="theme:Primary" on:click="self.outcome_btn_click" container:slot="slot2"></anvil-component>
+          <anvil-component type="m3._Components.Link" name="capital_btn" prop:align="right" prop:background_color="" prop:bold="true" prop:icon="mi:arrow_forward" prop:icon_size="18" prop:text="Capital explorer" prop:text_color="theme:Primary" on:click="self.cap_btn_click" container:slot="slot"></anvil-component>
+        </anvil-component>
+        <anvil-component type="Image" name="image_2" prop:height="1vh" prop:horizontal_align="left" prop:margin='["0",null,"8",null]' prop:source=" _/theme/dots.png" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ IAACCY,VGCBFF"></anvil-component>
+        <anvil-component type="m3._Components.Heading" name="main_heading_2" prop:bold="true" prop:font_family="" prop:scale="medium" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Why this matters" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ HHLFSA,WMDNSO"></anvil-component>
+        <anvil-component type="RichText" name="rich_text_3" prop:content="Community clean energy projects often require creative financing and strong local leadership, but those lessons are not always shared in a way others can reuse. When financing, ownership, and outcomes are hard to access:
+<ul>
+<li>communities spend extra time reinventing solutions
+<li>promising projects stall early
+<li>capital providers cannot see patterns clearly
+<li>researchers and policymakers lack evidence on what supports success and community benefit
+</ul>
+The Navigator helps make this knowledge visible, comparable, and usable.
+" prop:font_size="null" prop:format="restricted_html" prop:role="lead" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ XZWAEU,BHRKXU"></anvil-component>
+        <anvil-component type="Image" name="image_3" prop:height="1vh" prop:horizontal_align="left" prop:margin='["0",null,"8",null]' prop:source=" _/theme/dots.png" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ ITKZWY,OMCXJP"></anvil-component>
+        <anvil-component type="ColumnPanel" name="column_panel_5" container:full_width_row="true" container:grid_position="IZDOGX,DCBHVQ AZSRNO,SOTJWZ">
+          <anvil-component type="m3._Components.Heading" name="main_heading_3" prop:bold="true" prop:font_family="" prop:scale="medium" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Who is this for?" container:full_width_row="true" container:grid_position="GIAKYW,ZDEIQT"></anvil-component>
+          <anvil-component type="m3._Components.Heading" name="heading_1" prop:bold="true" prop:font_size="null" prop:icon="mi:diversity_2" prop:scale="medium" prop:style="title" prop:text="Communities and project teams" prop:text_color="theme:Primary" container:full_width_row="true" container:grid_position="RVTIBR,GEFAYA"></anvil-component>
+          <anvil-component type="m3._Components.Text" name="text_1" prop:scale="large" prop:text="Learn from peer examples, find projects like yours, and see how others combined funding sources, chose ownership models, and delivered outcomes that aligned with community goals." container:full_width_row="true" container:grid_position="PDXQAF,RKAMSD"></anvil-component>
+          <anvil-component type="m3._Components.Heading" name="heading_2" prop:bold="true" prop:font_size="null" prop:icon="mi:monetization_on" prop:scale="medium" prop:style="title" prop:text="Investors, lenders, funders, and practitioners" prop:text_color="theme:Primary" container:full_width_row="true" container:grid_position="OYSRNR,UZXZJG"></anvil-component>
+          <anvil-component type="m3._Components.Text" name="text_2" prop:scale="large" prop:text="Learn from peer examples, find projects like yours, and see how others combined funding sources, chose ownership models, and delivered outcomes that aligned with community goals." container:full_width_row="true" container:grid_position="UZPKAI,HKWTVH"></anvil-component>
+          <anvil-component type="m3._Components.Heading" name="heading_3" prop:bold="true" prop:font_size="null" prop:icon="mi:school" prop:scale="medium" prop:style="title" prop:text="Researchers and students" prop:text_color="theme:Primary" container:full_width_row="true" container:grid_position="QQXLEO,LASFNC"></anvil-component>
+          <anvil-component type="m3._Components.Text" name="text_3" prop:scale="large" prop:text="Use structured, filterable project-level information to study how finance, ownership, and context shape outcomes and clean energy deployment." container:full_width_row="true" container:grid_position="WUZEJQ,PSZWHB"></anvil-component>
+          <anvil-component type="m3._Components.Heading" name="heading_4" prop:bold="true" prop:font_size="null" prop:icon="mi:network_node" prop:scale="medium" prop:style="title" prop:text="Associations and member-based clean energy networks" prop:text_color="theme:Primary" container:full_width_row="true" container:grid_position="QYPBFN,VSFCJF"></anvil-component>
+          <anvil-component type="m3._Components.Text" name="text_4" prop:scale="large" prop:text="Support your members with evidence, examples, and visibility, and help grow a shared national picture of community-led clean energy finance, ownership, and impact." container:full_width_row="true" container:grid_position="DKZDBM,MDYWWN"></anvil-component>
+        </anvil-component>
+        <anvil-component type="m3._Components.Card" name="card_1" prop:background_color="theme:Secondary Overlay" container:full_width_row="true" container:grid_position="IZDOGX,ANKGAX DEJWBX,UCHPXK">
+          <anvil-component type="m3._Components.Card.CardContentContainer" name="card_content_container_1" container:slot="card-content-slot">
+            <anvil-component type="m3._Components.Heading" name="card_header" prop:bold="true" prop:font_family="" prop:scale="small" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Tracking Community Energy Projects in Canada" prop:text_color="" container:slot="card-content-container-slot"></anvil-component>
+            <anvil-component type="RichText" name="rich_text_2" prop:content="<b>This is a pilot version</b>. We are starting with these projects and 
+growing the dataset through a survey completed by project teams. " prop:font_size="null" prop:foreground="" prop:format="restricted_html" container:slot="card-content-container-slot"></anvil-component>
+            <anvil-component type="ColumnPanel" name="column_panel_2" prop:col_spacing="small" prop:col_widths='"{}"' container:slot="card-content-container-slot">
+              <anvil-component type="Plot" name="province_map" prop:height="35vh" prop:margin='["20",null,null,null]' container:grid_position="NNMOUH,MPNIZZ"></anvil-component>
+              <anvil-component type="m3._Components.Link" name="capital_btn_2" prop:bold="true" prop:align="right" prop:background_color="" prop:icon="mi:arrow_forward" prop:icon_size="18" prop:text_color="theme:On Secondary Container" prop:visible="false" prop:font_size="18" prop:text="Project Explorer" on:click="self.proj_btn_click" container:grid_position="ZBRYZY,QNXAIC"></anvil-component>
+            </anvil-component>
+          </anvil-component>
+        </anvil-component>
+        <anvil-component type="m3._Components.Card" name="card_2" prop:background_color="theme:Tertiary Overlay 1" container:full_width_row="true" container:grid_position="IZDOGX,ANKGAX XSQWXY,WPONMV">
+          <anvil-component type="m3._Components.Card.CardContentContainer" name="card_content_container_2" container:slot="card-content-slot">
+            <anvil-component type="ColumnPanel" name="column_panel_3" container:slot="card-content-container-slot"></anvil-component>
+          </anvil-component>
+        </anvil-component>
+        <anvil-component type="m3._Components.Card" name="card_3" prop:background_color="theme:Primary Overlay 2" container:full_width_row="true" container:grid_position="IZDOGX,ANKGAX LKUDYO,TGELXB">
+          <anvil-component type="m3._Components.Card.CardContentContainer" name="card_content_container_3" container:slot="card-content-slot">
+            <anvil-component type="ColumnPanel" name="column_panel_4" container:slot="card-content-container-slot">
+              <anvil-component type="m3._Components.Heading" name="card_header_3" prop:bold="true" prop:font_family="" prop:scale="small" prop:spacing='{"margin":[null,null,"0",null],"padding":[null,null,"",null]}' prop:style="headline" prop:text="Help us make this better" container:full_width_row="true" container:grid_position="DFHHLZ,GUTHPQ"></anvil-component>
+              <anvil-component type="RichText" name="rich_text_7" prop:content="<p>Help expand the database, improve its content, increase participation across your network. Your feedback will shape future features and insights so the Navigator serves community needs.</p>" prop:font_size="null" prop:format="restricted_html" container:full_width_row="true" container:grid_position="ZGGVJY,VKDIKD"></anvil-component>
+              <anvil-component type="m3._Components.Link" name="survey_link_2" prop:role="button-link" prop:bold="true" prop:align="center" prop:background_color="theme:Primary" prop:icon="mi:forum" prop:underline="false" prop:text_color="theme:On Primary" prop:url="https://www.surveymonkey.ca/r/BPBX3RC" prop:border="" prop:font_size="18" prop:spacing='{"margin":["16",null,null,null],"padding":["4","16","4","16"]}' prop:text="Tell us what you think" container:full_width_row="true" container:grid_position="VSVMOU,HYUUBI" container:row_background=""></anvil-component>
+            </anvil-component>
+          </anvil-component>
+        </anvil-component>
+        <anvil-component type="ColumnPanel" name="outlined_card_1" prop:role="outlined-card" container:full_width_row="true" container:grid_position="IZDOGX,ANKGAX LGXWXL,WNRMSC">
+          <anvil-component type="m3._Components.Heading" name="heading_5" prop:bold="true" prop:font_family="" prop:italic="false" prop:scale="large" prop:style="title" prop:text="Trust &amp; Transparency" container:grid_position="UTODDE,ADUOLF"></anvil-component>
+          <anvil-component type="m3._Components.Text" name="text_5" prop:italic="true" prop:scale="large" prop:text="We aim to make the data useful without exposing sensitive information. We collect standardized, survey-based project information and present it through aggregated dashboards and project profiles. We only project names for those who consent to a non-anonymous use of the data (as per UVic Ethics #   add uvic ethics).  Where data is incomplete, it is shown transparently and updated as new projects participate.
+
+If your project appears in the Project Explorer, you can submit an update at any time to reflect changes to your capital stack, ownership model, or outcomes, or fix any inaccuracies." container:grid_position="QRKDFV,OTMWAA"></anvil-component>
+        </anvil-component>
+      </anvil-component>
+    </anvil-component>
+  </anvil-block>
+  <anvil-block slot="title_slot"></anvil-block>
+</anvil-form>

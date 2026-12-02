@@ -182,7 +182,7 @@ def get_owner_type_colors_categorical(type_category_pairs):
 
 # Display order for owner-type categories (used to keep types from the same
 # category adjacent in pies, treemaps, and legends).
-CATEGORY_ORDER_OWNERS = ['Community-based', 'Indigenous', 'Private sector', 'Public secor', 'Non-profit', 'Other / Unknown']
+CATEGORY_ORDER_OWNERS = ['Community-based', 'Indigenous', 'Private sector', 'Public sector', 'Non-profit', 'Other / Unknown']
 
 # ==================== PROJECT TYPE COLOURS ====================
 
