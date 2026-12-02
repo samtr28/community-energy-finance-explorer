@@ -403,3 +403,9 @@ roles:
 - {name: sticky-btn}
 - {name: 2-cols}
 - {name: lead}
+- {name: v2-hero}
+- {name: v2-page-label}
+- {name: v2-overlap-row}
+- {name: v2-stat-card}
+- {name: v2-hero-heading}
+- {name: v2-page}
