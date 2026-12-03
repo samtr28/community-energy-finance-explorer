@@ -178,7 +178,7 @@ components_by_slot:
     - layout_properties: {full_width_row: true, grid_position: 'SIONUB,SCDLYW NMTLOW,KMMUTB'}
       name: ownership_treemap
       properties:
-        height: 65vh
+        height: 50vh
         margin: ['0', null, '0', null]
       type: Plot
     - components:
@@ -220,7 +220,7 @@ components_by_slot:
       type: form:dep_9kcxnwm3upyjd:_Components.Heading
     - layout_properties: {full_width_row: true, grid_position: 'OPDATL,PSFOTO XUSUAR,YCMMSS'}
       name: single_owner_breakdown_plot
-      properties: {height: 50vh}
+      properties: {height: 45vh}
       type: Plot
     - components:
       - layout_properties: {grid_position: 'MKUWCA,BZUFQG'}

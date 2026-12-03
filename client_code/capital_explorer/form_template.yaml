@@ -154,7 +154,7 @@ components_by_slot:
     - layout_properties: {full_width_row: true, grid_position: 'JDUVTD,CPIRAA UJLQZU,ZYOWXY'}
       name: capital_flow_plot
       properties:
-        height: 70vh
+        height: 55vh
         margin: ['4', null, '4', null]
       type: Plot
     - event_bindings: {click: download_sankey_btn_click}
@@ -212,7 +212,7 @@ components_by_slot:
         - layout_properties: {slot: card-content-container-slot}
           name: lollipop_chart
           properties:
-            height: 35vh
+            height: 30vh
             margin: ['0', null, '0', null]
           type: Plot
         layout_properties: {slot: card-content-slot}
@@ -264,7 +264,7 @@ components_by_slot:
     - layout_properties: {full_width_row: true, grid_position: 'FAPPMP,MGPCJP'}
       name: scale_pies_plot
       properties:
-        height: 45vh
+        height: 40vh
         margin: ['8', null, '4', null]
       type: Plot
     - event_bindings: {click: download_pies_btn_click}
@@ -323,7 +323,7 @@ components_by_slot:
       type: form:dep_9kcxnwm3upyjd:_Components.Heading
     - layout_properties: {full_width_row: true, grid_position: 'UAHNZD,EVBZRG QDLUTT,YBFYRV'}
       name: bubble_plot
-      properties: {height: 65vh}
+      properties: {height: 55vh}
       type: Plot
     - event_bindings: {click: download_treemap_btn_click}
       layout_properties: {grid_position: 'UAHNZD,EVBZRG USDEEU,LNSHNH'}
@@ -464,7 +464,7 @@ components_by_slot:
     - layout_properties: {full_width_row: true, grid_position: 'BMHPNZ,OICHSS FKUHFI,AULETS'}
       name: box_plot
       properties:
-        height: 55vh
+        height: 50vh
         margin: ['4', null, '4', null]
       type: Plot
     - event_bindings: {click: download_box_btn_click}
@@ -510,7 +510,7 @@ components_by_slot:
       type: form:dep_9kcxnwm3upyjd:_Components.Heading
     - layout_properties: {full_width_row: true, grid_position: 'OGAYPN,NGQDRW MBMSTX,SXCYIQ'}
       name: alt_financing_bar_plot
-      properties: {height: 50vh}
+      properties: {height: 45vh}
       type: Plot
     - components:
       - layout_properties: {grid_position: 'FJGELR,DUWRRA'}
