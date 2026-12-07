@@ -1907,7 +1907,7 @@ div.plot-container.plotly svg.main-svg {
   box-sizing: border-box;
   max-width: 100%;
   margin-top: -96px !important;
-  padding: 0 32px 32px !important;
+  padding: 0 32px 16px !important;
 }
 
 .designer .anvil-role-v2-overlap-row { margin-top: 0 !important; }
@@ -1924,7 +1924,7 @@ div.plot-container.plotly svg.main-svg {
 .anvil-role-v2-stat-card {
   background: %color:White%;
   border-radius: 16px;
-  padding: 6px 24px 14px !important;
+  padding: 6px 24px 10px !important;
   filter: drop-shadow(0 4px 12px rgba(24, 44, 86, 0.14));
   height: 100%;
 }
@@ -1940,6 +1940,10 @@ div.plot-container.plotly svg.main-svg {
   margin-top: 0 !important;
   line-height: 1.15;
 }
+
+/* compact "Share your project's story" card (heading + text inside the RichText) */
+.anvil-role-v2-stat-card h3 { margin: 0 0 4px; font-size: 20px; line-height: 1.2; }
+.anvil-role-v2-stat-card p  { margin: 0 0 4px; font-size: 15px; line-height: 1.35; }
 
 /* ----- why this matters + map: two equal columns ----- */
 .anvil-role-v2-content-row {
@@ -1977,6 +1981,25 @@ div.plot-container.plotly svg.main-svg {
 }
 
 .anvil-role-v2-panel .anvil-m3-heading { color: %color:Navy%; }
+
+/* The two columns: the map must not be able to push the text column narrower,
+   and they stack earlier than Anvil's "tablet" (the sidebar takes ~260px). */
+.anvil-role-v2-content-row .anvil-panel-col { min-width: 0; }
+.anvil-role-v2-panel .js-plotly-plot,
+.anvil-role-v2-panel .plot-container,
+.anvil-role-v2-panel .svg-container { max-width: 100% !important; }
+@media (max-width: 1200px) {
+  /* only the two top-level columns; :not() leaves everything nested inside them alone */
+  .anvil-role-v2-content-row .anvil-panel-row:not(.anvil-role-v2-content-row .anvil-panel-col .anvil-panel-row) {
+    flex-wrap: wrap !important;
+  }
+  .anvil-role-v2-content-row .anvil-panel-col:not(.anvil-role-v2-content-row .anvil-panel-col .anvil-panel-col) {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 24px;
+  }
+}
 
 /* ----- link cards -----
    Role `v2-link-card` goes on a ColumnPanel only. Inside it: a Link (title + icon)
@@ -2018,12 +2041,14 @@ div.plot-container.plotly svg.main-svg {
   pointer-events: none;
 }
 
-/* title link */
+/* title */
 .anvil-role-v2-link-card .anvil-m3-link {
   display: inline-flex !important;
   align-items: center;
-  padding-left: 58px !important;   /* room for the icon */
+  padding-left: 58px !important;
+  font-size: 18px !important;
   font-weight: 700;
+  line-height: 1.25;
 }
 .anvil-role-v2-link-card .anvil-m3-link,
 .anvil-role-v2-link-card .anvil-m3-link * { text-decoration: none !important; }
@@ -2054,12 +2079,15 @@ div.plot-container.plotly svg.main-svg {
   fill: currentColor;
 }
 
-/* description under the title, lined up with the title text */
+/* description: same colour family as the title, but lighter weight and slightly softer */
 .anvil-role-v2-link-card .anvil-m3-text {
-  margin: 4px 0 0 !important;
+  margin: 6px 0 0 !important;
   padding: 0 0 0 58px !important;
   font-size: 14px !important;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.45;
+  line-height: 1.45;
+  text-wrap: pretty;      /* avoids one-word last lines */
   pointer-events: none;
 }
 
