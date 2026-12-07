@@ -80,6 +80,10 @@ color_scheme:
   - {color: '#9A928C', name: 'Grey '}
   - {color: '#e2dcd9', name: Sand}
   - {color: '#FFFFFF', name: White}
+  - {color: '#392000', name: 'Yellow Dark Text '}
+  - {color: '#00484C', name: Teal Dark Text}
+  - {color: '#003832', name: Green Dark Text}
+  - {color: '#002038', name: Blue Dark Text}
   preset_groups:
   - name: Colour Scheme
     options:
