@@ -409,3 +409,6 @@ roles:
 - {name: v2-stat-card}
 - {name: v2-hero-heading}
 - {name: v2-page}
+- {name: v2-content-row}
+- {name: v2-panel}
+- {name: v2-link-card}
