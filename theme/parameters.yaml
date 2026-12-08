@@ -417,3 +417,4 @@ roles:
 - {name: v2-panel}
 - {name: v2-link-card}
 - {name: v2-band}
+- {name: v2-equal-height}
