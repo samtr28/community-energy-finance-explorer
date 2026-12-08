@@ -2106,3 +2106,20 @@ div.plot-container.plotly svg.main-svg {
   margin-bottom: 0 !important;
 }
 .anvil-role-v2-link-card .anvil-panel-row { row-gap: 0 !important; }
+
+/* grey rounded band (what makes the Navigator different + who is this for) */
+.anvil-role-v2-band {
+  background: %color:Supporting Neutral 2%;
+  border-radius: 20px;
+  padding: 40px 32px 32px !important;
+  margin-top: 24px !important;
+}
+.anvil-role-v2-band .anvil-m3-heading { color: %color:Navy%; }
+.anvil-role-v2-band,
+.anvil-role-v2-band .anvil-panel-section,
+.anvil-role-v2-band .anvil-panel-section-container,
+.anvil-role-v2-band .anvil-panel-row,
+.anvil-role-v2-band .anvil-panel-col { overflow: visible !important; }
+
+/* keep the paragraph at a comfortable line length */
+.anvil-role-v2-band .anvil-role-lead { max-width: 820px; }

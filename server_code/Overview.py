@@ -62,6 +62,15 @@ PROVINCE_CENTROIDS = {
 
 PROVINCE_FIX = {"Yukon": "Yukon Territory"}
 
+# Map colours (brand teal range, light to dark) and styling
+MAP_PALETTE   = ["#CFEFF1", "#9FDFE3", "#6FCFD5", "#3FBFC7", "#0FAFB9", "#0A7A83", "#045259"]
+MAP_SCALE     = [[i / (len(MAP_PALETTE) - 1), c] for i, c in enumerate(MAP_PALETTE)]
+MAP_NO_DATA   = "#e0e0e0"   # provinces with no projects (the original grey)
+MAP_BORDER    = "black"     # province outlines (the original)
+MAP_BORDER_W  = 0.5         # outline thickness (the original)
+MAP_NAVY      = "#182C56"   # label colour on light shades
+MAP_DARK_FROM = 0.8         # colour position where labels switch to white
+
 # Load geojson once at module level — it never changes
 _GEOJSON_URL = "https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/canada.geojson"
 with urllib.request.urlopen(_GEOJSON_URL) as response:
@@ -94,9 +103,10 @@ def get_all_overview_data():
 
 def create_province_map_internal(df):
   """
-  Choropleth: project count per province (log-scaled colour).
+  Choropleth: project count per province (log-scaled colour, brand teal range).
   Provinces with no data shown in light grey.
-  Number labels on coloured provinces with white halo for legibility.
+  Number labels on coloured provinces: navy on light shades, white on dark
+  shades, each with a contrasting halo for legibility.
 
   Applies apply_display_template internally and then force-overrides title
   positioning and margins. This is needed because the template's title
@@ -115,57 +125,67 @@ def create_province_map_internal(df):
   province_counts["lat"] = province_counts["province"].map(lambda p: PROVINCE_CENTROIDS[p][0])
   province_counts["lon"] = province_counts["province"].map(lambda p: PROVINCE_CENTROIDS[p][1])
 
-  has_data = province_counts[province_counts["projects"] >  0]
+  has_data = province_counts[province_counts["projects"] >  0].copy()
   no_data  = province_counts[province_counts["projects"] == 0]
-  labeled  = has_data
+
+  # Colour position of each province (0 = lightest, 1 = darkest). zmin=0 below
+  # means a province with 1 project is already a visible teal, not the palest.
+  zmax = float(has_data["projects_log"].max()) if len(has_data) else 1.0
+  has_data["norm"] = has_data["projects_log"] / zmax if zmax else 0.0
+  light = has_data[has_data["norm"] <  MAP_DARK_FROM]   # navy labels
+  dark  = has_data[has_data["norm"] >= MAP_DARK_FROM]   # white labels
 
   fig = go.Figure()
 
-  # Layer 1 — grey "no data" provinces
+  # Layer 1 - "no data" provinces
   fig.add_trace(go.Choropleth(
     geojson=CANADA_GEO,
     locations=no_data["province"],
     z=[0] * len(no_data),
     featureidkey="properties.name",
-    colorscale=[[0, "#e0e0e0"], [1, "#e0e0e0"]],
+    colorscale=[[0, MAP_NO_DATA], [1, MAP_NO_DATA]],
     showscale=False,
-    marker_line_color="black", marker_line_width=0.5,
+    marker_line_color=MAP_BORDER, marker_line_width=MAP_BORDER_W,
     hovertemplate="<b>%{location}</b><br>No projects<extra></extra>",
   ))
 
-  # Layer 2 — coloured "has data" provinces
+  # Layer 2 - provinces with projects, brand teal range
   fig.add_trace(go.Choropleth(
     geojson=CANADA_GEO,
     locations=has_data["province"],
     z=has_data["projects_log"],
+    zmin=0, zmax=zmax,
     customdata=has_data["projects"],
     featureidkey="properties.name",
-    colorscale="Teal",
+    colorscale=MAP_SCALE,
     showscale=False,
-    marker_line_color="black", marker_line_width=0.5,
+    marker_line_color=MAP_BORDER, marker_line_width=MAP_BORDER_W,
     hovertemplate="<b>%{location}</b><br>%{customdata} projects<extra></extra>",
   ))
 
-  # Layer 3 — white halo behind count labels
-  halo_offset = 0.08
-  for dlat, dlon in [(halo_offset, 0), (-halo_offset, 0), (0, halo_offset), (0, -halo_offset)]:
+  # Layers 3 and 4 - count labels: halo first, then the text on top
+  def add_labels(d, text_color, halo_color):
+    if d.empty:
+      return
+    halo_offset = 0.08
+    for dlat, dlon in [(halo_offset, 0), (-halo_offset, 0), (0, halo_offset), (0, -halo_offset)]:
+      fig.add_trace(go.Scattergeo(
+        lon=d["lon"] + dlon, lat=d["lat"] + dlat,
+        text=d["projects"].astype(int).astype(str),
+        mode="text",
+        textfont=dict(family=FONT_FAMILY, size=16, color=halo_color, weight="bold"),
+        hoverinfo="skip", showlegend=False,
+      ))
     fig.add_trace(go.Scattergeo(
-      lon=labeled["lon"] + dlon,
-      lat=labeled["lat"] + dlat,
-      text=labeled["projects"].astype(int).astype(str),
+      lon=d["lon"], lat=d["lat"],
+      text=d["projects"].astype(int).astype(str),
       mode="text",
-      textfont=dict(family=FONT_FAMILY, size=16, color="white", weight="bold"),
+      textfont=dict(family=FONT_FAMILY, size=16, color=text_color, weight="bold"),
       hoverinfo="skip", showlegend=False,
     ))
 
-  # Layer 4 — main count labels
-  fig.add_trace(go.Scattergeo(
-    lon=labeled["lon"], lat=labeled["lat"],
-    text=labeled["projects"].astype(int).astype(str),
-    mode="text",
-    textfont=dict(family=FONT_FAMILY, size=16, color=FONT_COLOR, weight="bold"),
-    hoverinfo="skip", showlegend=False,
-  ))
+  add_labels(light, MAP_NAVY,  "white")
+  add_labels(dark,  "white",   MAP_NAVY)
 
   fig.update_geos(
     fitbounds="geojson",
@@ -177,6 +197,7 @@ def create_province_map_internal(df):
   fig = apply_display_template(fig)
   fig.update_layout(
     margin=dict(l=0, r=0, t=0, b=0),
+    hoverlabel=dict(bgcolor=MAP_NAVY, font=dict(family=FONT_FAMILY, color="white")),
     title=dict(
       text="Projects by province",
       y=0.98, yanchor="top",
