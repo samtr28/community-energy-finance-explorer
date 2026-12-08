@@ -416,3 +416,4 @@ roles:
 - {name: v2-content-row}
 - {name: v2-panel}
 - {name: v2-link-card}
+- {name: v2-band}
