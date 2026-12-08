@@ -1642,6 +1642,12 @@ div.plot-container.plotly svg.main-svg {
   background-color: %color:Tertiary%;
 }
 
+/* filter text stays small (as before the type scale change): the filter buttons and their option lists.
+   Chips are set to 11px in .ae-chip further down. */
+.anvil-role-ae-ms-btn > button { font-size: 14px !important; }
+.ae-popover.ae-ms-popover,
+.ae-popover.ae-ms-popover * { font-size: 14px; }
+
 /* Target only MultiSelectDropDown popovers using CSS variables */
 .ae-popover.ae-ms-popover {
   --ae-popover-bg: #ffffff;
@@ -1687,6 +1693,7 @@ div.plot-container.plotly svg.main-svg {
 .anvil-role-horizontal-repeater .anvil-panel-col {
   min-width: 0;
   width: auto;
+  flex: 0 0 auto;                      /* each chip's column is as wide as the chip */
 }
 
 .anvil-role-twod-repeater .anvil-role-horizontal-repeater>div {
@@ -1801,10 +1808,12 @@ div.plot-container.plotly svg.main-svg {
 }
 
 .ae-chip {
-  font-size: 14px !important;
+  font-size: 11px !important;
   height: auto !important;
   min-height: 22px !important;
-  max-width: 100% !important;
+  width: max-content !important;       /* as wide as its text, so a word is never squeezed or split */
+  max-width: 100% !important;          /* only wraps if the text is wider than the whole row */
+  flex: 0 0 auto !important;
   white-space: normal !important;
   overflow: visible !important;
 }
@@ -1895,7 +1904,7 @@ div.plot-container.plotly svg.main-svg {
   font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: %color:Teal Lighter 1% !important;
+  color: %color:Teal% !important;
 }
 
 /* heading: slightly wider than the first two number cards */
