@@ -19,7 +19,7 @@ class Base(BaseTemplate):
 
   def overview_nav_click(self, **event_args):
     """This method is called when the link is clicked"""
-    open_form('overview')
+    open_form('overview_v2')
     pass
 
   def capital_nav_click(self, **event_args):
