@@ -2287,8 +2287,8 @@ div.plot-container.plotly svg.main-svg {
 /* =====================================================================
    9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
    =====================================================================
-   New roles (add them in Theme > Roles):  data-header, data-sticky-bar, data-card
-   Reused from section 8:                  v2-page, v2-page-label, v2-content-row, v2-equal-height
+   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card
+   Reused from section 8:      v2-page, v2-page-label, v2-content-row, v2-equal-height
 
    Colours are chosen in the designer. The colours below are only defaults for when a
    Background / Border is left empty in the designer; the designer's value always wins.
@@ -2297,10 +2297,10 @@ div.plot-container.plotly svg.main-svg {
    32px in from the page edge (16px on phones). */
 
 /* ----- full header: grey rounded box holding the navy strip and the illustration -----
-   header_card (role data-header)
+   header_card (role v2-data-header)
      header_bar  (no role; Background = Navy in the designer; two columns: text | buttons)
      column_panel_4 (existing role bg-image-ce: the wind turbine / capital stack picture) */
-.anvil-role-data-header {
+.anvil-role-v2-data-header {
   background: %color:Supporting Neutral 2%;
   border-radius: 20px;
   overflow: hidden;                 /* clips the navy strip to the rounded corners */
@@ -2308,22 +2308,29 @@ div.plot-container.plotly svg.main-svg {
 }
 
 /* text column and button column centred against each other */
-.anvil-role-data-header .anvil-panel-row { align-items: center; }
+.anvil-role-v2-data-header .anvil-panel-row { align-items: center; }
 
-/* header buttons: 44px tall touch targets, label left and chevron right */
-.anvil-role-data-header .anvil-m3-button {
+/* header buttons: 44px tall touch targets, icon and label start at the left */
+.anvil-role-v2-data-header .anvil-m3-button {
   min-height: 44px;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
+/* The shared theme makes ALL button text bold (section 1), so the Bold box can't switch it off.
+   In the header and the compact bar, buttons start at regular weight and the Bold box decides. */
+.anvil-role-v2-data-header .anvil-m3-button,
+.anvil-role-v2-data-sticky-bar .anvil-m3-button { font-weight: 400; }
+.anvil-role-v2-data-header .anvil-m3-button-text,
+.anvil-role-v2-data-sticky-bar .anvil-m3-button-text { font-weight: inherit; }
+
 @media (max-width: 800px) {
-  .anvil-role-data-header { margin: 0 16px 16px; border-radius: 16px; }
+  .anvil-role-v2-data-header { margin: 0 16px 16px; border-radius: 16px; }
 }
 
 /* ----- compact bar that appears once the navy strip scrolls out of view -----
-   A FlowPanel (role data-sticky-bar) with the page title and the same three buttons.
+   A FlowPanel (role v2-data-sticky-bar) with the page title and the same three buttons.
    It is fixed under the top bar; data_page.py sets its position and adds .is-shown. */
-.anvil-role-data-sticky-bar {
+.anvil-role-v2-data-sticky-bar {
   position: fixed;
   z-index: 998;                     /* under the top bar (1000) and footer (999) */
   top: var(--data-bar-top, 64px);
@@ -2340,24 +2347,24 @@ div.plot-container.plotly svg.main-svg {
   transform: translateY(-12px);
   transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
 }
-.anvil-role-data-sticky-bar.is-shown {
+.anvil-role-v2-data-sticky-bar.is-shown {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition: opacity 0.2s, transform 0.2s;
 }
-.anvil-role-data-sticky-bar .anvil-m3-button { min-height: 38px; }
+.anvil-role-v2-data-sticky-bar .anvil-m3-button { min-height: 38px; }
 
 @media (max-width: 800px) {
-  .anvil-role-data-sticky-bar { padding: 6px 12px; border-radius: 12px; }
+  .anvil-role-v2-data-sticky-bar { padding: 6px 12px; border-radius: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anvil-role-data-sticky-bar,
-  .anvil-role-data-sticky-bar.is-shown { transition: none; }
+  .anvil-role-v2-data-sticky-bar,
+  .anvil-role-v2-data-sticky-bar.is-shown { transition: none; }
 }
 
 /* in the designer the bar sits in the page normally so you can edit it */
-.designer .anvil-role-data-sticky-bar {
+.designer .anvil-role-v2-data-sticky-bar {
   position: static;
   opacity: 1;
   visibility: visible;
@@ -2371,7 +2378,7 @@ div.plot-container.plotly svg.main-svg {
    Edge colour: type it in the panel's Border box in the designer, e.g.  5px solid #F5AA1C
    Only the top edge is drawn, whatever width the Border setting says (that is the one
    !important here). Empty Border = teal edge. */
-.anvil-role-data-card {
+.anvil-role-v2-data-card {
   background: %color:White%;
   border-style: solid;
   border-color: %color:Teal%;
@@ -2384,14 +2391,14 @@ div.plot-container.plotly svg.main-svg {
 }
 
 /* charts can't push a column wider than its share */
-.anvil-role-data-card .anvil-panel-col { min-width: 0; }
-.anvil-role-data-card .js-plotly-plot,
-.anvil-role-data-card .plot-container,
-.anvil-role-data-card .svg-container { max-width: 100% !important; }
+.anvil-role-v2-data-card .anvil-panel-col { min-width: 0; }
+.anvil-role-v2-data-card .js-plotly-plot,
+.anvil-role-v2-data-card .plot-container,
+.anvil-role-v2-data-card .svg-container { max-width: 100% !important; }
 
 /* in rows with v2-equal-height the card stretches; its content stays packed at the top */
-.anvil-role-v2-equal-height .anvil-role-data-card > * { flex: 0 0 auto; }
+.anvil-role-v2-equal-height .anvil-role-v2-data-card > * { flex: 0 0 auto; }
 
 @media (max-width: 800px) {
-  .anvil-role-data-card { padding: 16px 16px 14px; }
+  .anvil-role-v2-data-card { padding: 16px 16px 14px; }
 }
