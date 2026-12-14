@@ -29,7 +29,7 @@ class DataPageChrome:
   def __init__(self, header_card, header_bar, sticky_bar):
     self._card  = header_card     # grey rounded header (bar takes its left edge and width)
     self._strip = header_bar      # navy strip; the bar appears once this scrolls away
-    self._bar   = sticky_bar      # FlowPanel with role data-sticky-bar
+    self._bar   = sticky_bar      # FlowPanel with role v2-data-sticky-bar
     self._read_more = []
     self._shown     = None
     self._active    = False
@@ -116,6 +116,29 @@ class DataPageChrome:
       except Exception:
         return float(str(cs.fontSize).replace('px', '')) * 1.5
 
+    def cut_height():
+      """
+      Height that shows exactly `lines` whole lines (paragraph gaps included),
+      or None if the text already fits in `lines` lines.
+      """
+      lh  = line_height()
+      top = node.getBoundingClientRect().top
+      rng = window.document.createRange()
+      rng.selectNodeContents(node)
+      bottoms = []
+      for r in rng.getClientRects():
+        if r.height > 0 and r.width > 0:
+          bottoms.append(r.bottom - top)
+      bottoms.sort()
+      line_ends = []                    # one entry per visual line
+      for b in bottoms:
+        if not line_ends or b - line_ends[-1] > lh * 0.5:
+          line_ends.append(b)
+      if len(line_ends) <= lines:
+        return None
+      # text boxes end a little above the line box; add the leading back
+      return round(line_ends[lines - 1] + lh * 0.25)
+
     def clear():
       node.style.maxHeight = ''
       node.style.overflow  = ''
@@ -129,14 +152,20 @@ class DataPageChrome:
         link_comp.visible = True
         return
       clear()
-      full = node.scrollHeight
-      if not full:
+      if not node.scrollHeight:
         return                       # not on screen yet; measured again on show/resize
-      limit = round(line_height() * lines)
-      if full <= limit + 4:          # fits: no clamp, no link
+      try:
+        limit = cut_height()
+      except Exception as e:
+        print(f"Read more measuring fell back: {e}")
+        limit = round(line_height() * lines)
+        if node.scrollHeight <= limit + 4:
+          limit = None
+      if limit is None:              # fits: no clamp, no link
         link_comp.visible = False
         return
-      fade = 'linear-gradient(to bottom, #000 calc(100% - 1.4em), transparent)'
+      # only the last visible line fades out
+      fade = f'linear-gradient(to bottom, #000 calc(100% - {round(line_height())}px), rgba(0,0,0,0.25))'
       node.style.overflow  = 'hidden'
       node.style.maxHeight = f'{limit}px'
       node.style.webkitMaskImage = fade

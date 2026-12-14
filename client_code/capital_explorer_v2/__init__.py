@@ -32,7 +32,6 @@ TIGHTEN_TOP = {'stacked_bar', 'time_chart', 'box_plot', 'bottleneck_chart', 'alt
 # (text component, Read more link, lines shown before "Read more")
 # Any pair you haven't added in the designer yet is skipped.
 READ_MORE = [
-  ('intro_more_text',    'intro_more_link',    3),
   ('sankey_text',        'sankey_more_link',   3),
   ('rich_text_3',        'treemap_more_link',  3),
   ('text_2',             'pies_more_link',     3),
