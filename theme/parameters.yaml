@@ -418,3 +418,6 @@ roles:
 - {name: v2-link-card}
 - {name: v2-band}
 - {name: v2-equal-height}
+- {name: v2-data-header}
+- {name: v2-data-sticky-bar}
+- {name: v2-data-card}

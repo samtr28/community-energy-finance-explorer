@@ -2283,3 +2283,115 @@ div.plot-container.plotly svg.main-svg {
   .anvil-role-v2-band { margin: 12px 16px 0 !important; }
   .anvil-role-v2-band :has(> img) { display: none; }
 }
+
+/* =====================================================================
+   9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
+   =====================================================================
+   New roles (add them in Theme > Roles):  data-header, data-sticky-bar, data-card
+   Reused from section 8:                  v2-page, v2-page-label, v2-content-row, v2-equal-height
+
+   Colours are chosen in the designer. The colours below are only defaults for when a
+   Background / Border is left empty in the designer; the designer's value always wins.
+
+   SIDE EDGES: like the mockup, the header, intro row, filters and chart rows all sit
+   32px in from the page edge (16px on phones). */
+
+/* ----- full header: grey rounded box holding the navy strip and the illustration -----
+   header_card (role data-header)
+     header_bar  (no role; Background = Navy in the designer; two columns: text | buttons)
+     column_panel_4 (existing role bg-image-ce: the wind turbine / capital stack picture) */
+.anvil-role-data-header {
+  background: %color:Supporting Neutral 2%;
+  border-radius: 20px;
+  overflow: hidden;                 /* clips the navy strip to the rounded corners */
+  margin: 0 32px 24px;              /* no !important: designer Spacing can override */
+}
+
+/* text column and button column centred against each other */
+.anvil-role-data-header .anvil-panel-row { align-items: center; }
+
+/* header buttons: 44px tall touch targets, label left and chevron right */
+.anvil-role-data-header .anvil-m3-button {
+  min-height: 44px;
+  justify-content: space-between;
+}
+
+@media (max-width: 800px) {
+  .anvil-role-data-header { margin: 0 16px 16px; border-radius: 16px; }
+}
+
+/* ----- compact bar that appears once the navy strip scrolls out of view -----
+   A FlowPanel (role data-sticky-bar) with the page title and the same three buttons.
+   It is fixed under the top bar; data_page.py sets its position and adds .is-shown. */
+.anvil-role-data-sticky-bar {
+  position: fixed;
+  z-index: 998;                     /* under the top bar (1000) and footer (999) */
+  top: var(--data-bar-top, 64px);
+  left: var(--data-bar-left, 0px);
+  width: var(--data-bar-width, 100%);
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px 22px;
+  background: %color:Navy%;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(24, 44, 86, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-12px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
+}
+.anvil-role-data-sticky-bar.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.anvil-role-data-sticky-bar .anvil-m3-button { min-height: 38px; }
+
+@media (max-width: 800px) {
+  .anvil-role-data-sticky-bar { padding: 6px 12px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anvil-role-data-sticky-bar,
+  .anvil-role-data-sticky-bar.is-shown { transition: none; }
+}
+
+/* in the designer the bar sits in the page normally so you can edit it */
+.designer .anvil-role-data-sticky-bar {
+  position: static;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  margin: 0 32px 12px;
+  width: auto;
+}
+
+/* ----- chart card (also used for the "Add your project" card) -----
+   White, rounded, soft shadow, coloured top edge.
+   Edge colour: type it in the panel's Border box in the designer, e.g.  5px solid #F5AA1C
+   Only the top edge is drawn, whatever width the Border setting says (that is the one
+   !important here). Empty Border = teal edge. */
+.anvil-role-data-card {
+  background: %color:White%;
+  border-style: solid;
+  border-color: %color:Teal%;
+  border-width: 5px 0 0 0 !important;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
+  padding: 20px 24px 18px;
+  box-sizing: border-box;
+  height: 100%;
+}
+
+/* charts can't push a column wider than its share */
+.anvil-role-data-card .anvil-panel-col { min-width: 0; }
+.anvil-role-data-card .js-plotly-plot,
+.anvil-role-data-card .plot-container,
+.anvil-role-data-card .svg-container { max-width: 100% !important; }
+
+/* in rows with v2-equal-height the card stretches; its content stays packed at the top */
+.anvil-role-v2-equal-height .anvil-role-data-card > * { flex: 0 0 auto; }
+
+@media (max-width: 800px) {
+  .anvil-role-data-card { padding: 16px 16px 14px; }
+}
