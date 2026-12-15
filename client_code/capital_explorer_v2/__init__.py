@@ -7,21 +7,15 @@ from ..chart_export import download_chart
 from ..InfoPopupCE import InfoPopupCE
 from ..filter_bar import build_filter_bar
 from ..data_page import DataPageChrome, strip_title, draw_dot_grid
+from ..ChartCard import ChartCard
 
 
 SURVEY_URL = 'https://redcap.link/comm_energy'
 
-# chart key (from get_all_capital_charts) -> Plot component name
-PLOTS = {
-  'sankey':            'capital_flow_plot',
-  'treemap':           'bubble_plot',
-  'scale_pies':        'scale_pies_plot',
-  'stacked_bar':       'stacked_plot',
-  'time_chart':        'funding_time_plot',
-  'box_plot':          'box_plot',
-  'bottleneck_chart':  'lollipop_chart',
-  'alt_financing_bar': 'alt_financing_bar_plot',
-}
+# Every chart sits in a ChartCard. Type the chart's name in the card's "chart" property.
+# The names come from get_all_capital_charts (server_code/Cap_Explorer.py):
+#   sankey, treemap, scale_pies, stacked_bar, time_chart, box_plot,
+#   bottleneck_chart, alt_financing_bar
 
 # Charts whose Plotly title only took space at the top: once the title is hidden,
 # the top margin shrinks to this. The others keep their margin (they have toggle
@@ -32,20 +26,6 @@ TIGHTEN_TOP = {'stacked_bar', 'time_chart', 'box_plot', 'bottleneck_chart', 'alt
 # Charts whose own title is HIDDEN on screen (empty = every chart shows its title).
 # Example: HIDE_TITLE = {'treemap'}
 HIDE_TITLE = set()
-
-# (text component, Read more link, lines shown before "Read more")
-# Any pair you haven't added in the designer yet is skipped.
-READ_MORE = [
-  ('sankey_text',        'sankey_more_link',   15),
-  ('rich_text_3',        'treemap_more_link',  3),
-  ('text_2',             'pies_more_link',     3),
-  ('text_10',            'pies_note_more_link', 2),
-  ('text_6',             'stacked_more_link',  3),
-  ('text_1_copy_copy',   'box_more_link',      3),
-  ('text_1',             'bottleneck_more_link', 3),
-  ('text_1_copy_copy_2', 'alt_more_link',      3),
-]
-
 
 class capital_explorer_v2(capital_explorer_v2Template):
 
@@ -69,9 +49,15 @@ class capital_explorer_v2(capital_explorer_v2Template):
     )
 
     self.chrome = DataPageChrome(self.header_card, self.header_bar, self.sticky_bar)
-    for text_name, link_name, lines in READ_MORE:
-      self.chrome.add_read_more(getattr(self, text_name, None),
-                                getattr(self, link_name, None), lines)
+    self._cards = self._find_cards()
+
+    # Read more and Download for every card are wired here, nothing to set in the designer
+    for key, card in self._cards.items():
+      card.set_event_handler('download_click', lambda k=key, **e: self._download_chart(k))
+      if card.read_more_lines:
+        self.chrome.add_read_more(card.description_text, card.more_link, card.read_more_lines)
+      if card.note_lines:
+        self.chrome.add_read_more(card.note_text, card.note_more_link, card.note_lines)
 
   def form_show(self, **event_args):
     """Load data once on first show, highlight the nav link, start the header bar."""
@@ -86,6 +72,40 @@ class capital_explorer_v2(capital_explorer_v2Template):
   def form_hide(self, **event_args):
     """Bind to the form's 'hide' event in the designer."""
     self.chrome.detach()
+
+  # ==================== CHART CARDS ====================
+
+  def _find_cards(self):
+    """Every ChartCard on the page, by its 'chart' property (set in the designer)."""
+    found = []
+
+    # 1) every component the designer gave a name (they're attributes of the form)
+    for name in dir(self):
+      if name.startswith('_'):
+        continue
+      try:
+        comp = getattr(self, name)
+      except Exception:
+        continue
+      if isinstance(comp, ChartCard):
+        found.append(comp)
+
+    # 2) anything inside page_content, in case a card is nested somewhere unusual
+    def walk(container):
+      for comp in container.get_components():
+        if isinstance(comp, ChartCard):
+          found.append(comp)
+        elif hasattr(comp, 'get_components'):
+          walk(comp)
+    start = getattr(self, 'page_content', None)
+    if start is not None and hasattr(start, 'get_components'):
+      walk(start)
+
+    cards = {}
+    for card in found:
+      if card.chart:
+        cards[card.chart] = card
+    return cards
 
   # ==================== FILTERS ====================
 
@@ -111,10 +131,13 @@ class capital_explorer_v2(capital_explorer_v2Template):
       return                       # a newer change started while this one loaded
     self.filters.show_count(all_charts)
 
-    for key, plot_name in PLOTS.items():
+    for name in self._cards:
+      if name not in all_charts:
+        print(f"ChartCard: no chart called '{name}'. Check the card's chart property (spelling).")
+
+    for key, card in self._cards.items():
       fig = all_charts.get(key)
-      plot = getattr(self, plot_name, None)
-      if fig is None or plot is None:
+      if fig is None:
         continue
       if key in HIDE_TITLE:
         margin = SMALL_TOP_MARGIN if key in TIGHTEN_TOP else None
@@ -124,7 +147,7 @@ class capital_explorer_v2(capital_explorer_v2Template):
           self._titles[key] = fig.layout.title.text or ''   # used for the download banner
         except Exception:
           self._titles[key] = ''
-      plot.figure = fig
+      card.figure = fig            # the card keeps the view the reader picked
 
     self._draw_add_card(all_charts.get('total_projects'))
     self.chrome.refresh()
@@ -168,39 +191,16 @@ class capital_explorer_v2(capital_explorer_v2Template):
   def add_project_click(self, **event_args):
     window.open(SURVEY_URL, '_blank')
 
-  # ==================== CHART DOWNLOAD ====================
+  # ==================== DOWNLOADS ====================
 
-  def _download_chart(self, chart_key, button=None):
+  def _download_chart(self, chart_key):
+    """Called by each card's Download button (wired in __init__)."""
+    card = self._cards[chart_key]
     download_chart(
-      plot_component=getattr(self, PLOTS[chart_key]),
+      plot_component=card.plot,
       chart_key=chart_key,
       active_filters=self._get_active_filters(),
       server_callable='export_capital_chart',
-      button=button,
+      button=card.download_btn,
       chart_title=self._titles.get(chart_key),
     )
-
-  # One handler per Download button; wire each in the designer
-  def download_sankey_btn_click(self, **event_args):
-    self._download_chart('sankey', button=self.download_sankey_btn)
-
-  def download_treemap_btn_click(self, **event_args):
-    self._download_chart('treemap', button=self.download_treemap_btn)
-
-  def download_pies_btn_click(self, **event_args):
-    self._download_chart('scale_pies', button=self.download_pies_btn)
-
-  def download_stacked_btn_click(self, **event_args):
-    self._download_chart('stacked_bar', button=self.download_stacked_btn)
-
-  def download_time_btn_click(self, **event_args):
-    self._download_chart('time_chart', button=self.download_time_btn)
-
-  def download_box_btn_click(self, **event_args):
-    self._download_chart('box_plot', button=self.download_box_btn)
-
-  def download_bottleneck_btn_click(self, **event_args):
-    self._download_chart('bottleneck_chart', button=self.download_bottleneck_btn)
-
-  def download_alt_btn_click(self, **event_args):
-    self._download_chart('alt_financing_bar', button=self.download_alt_btn)

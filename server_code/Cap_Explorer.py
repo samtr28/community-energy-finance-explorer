@@ -792,12 +792,20 @@ def create_bottleneck_lollipop_internal(df):
 
 def create_treemap_internal(df):
   """
-  Treemap with toggle between project count (from financing_mech, filtered to
-  direct sources of capital) and dollar amount (from capital_mix).
-  Tile size = count or $ depending on selected mode.
-  Chart-specific: per-tile text colours auto-contrasted; toggle buttons added
-  to switch between the two metrics.
+  Treemap of the financing mechanisms used, in two views:
+    trace 0 = by project count (from financing_mech, direct sources of capital only)
+    trace 1 = by dollar amount  (from capital_mix)
+  Only trace 0 is visible at first. The page switches views with its own two buttons
+  (capital_explorer_v2: treemap_count_btn / treemap_amount_btn), so there is no
+  Plotly toggle inside the chart any more.
   """
+  # ── Look and feel (change here) ──
+  OTHER_GREY    = '#9A928C'   # brand warm grey, for anything without its own colour
+  LIGHT_TEXT    = '#FFFFFF'   # text on dark tiles
+  DARK_TEXT     = FONT_COLOR  # text on light tiles (dark navy from config.py)
+  LABEL_WRAP    = 20          # tile labels wrap after this many characters
+  MIN_TEXT_SIZE = 12          # labels that would be smaller than this are hidden (still in the hover)
+
   if df.empty or 'financing_mech' not in df.columns or 'capital_mix' not in df.columns:
     fig = go.Figure()
     fig.update_layout(title=dict(text='No data available for selected filters'))
@@ -829,104 +837,102 @@ def create_treemap_internal(df):
   df_count_long  = pd.DataFrame(count_rows)
   df_amount_long = pd.DataFrame(amount_rows)
 
-
   if df_count_long.empty and df_amount_long.empty:
     fig = go.Figure()
     fig.update_layout(title=dict(text='No financing data available'))
     return fig
 
-  # ── Group small sources independently for each mode ──
-  df_count_long = group_small_sources(
-    df_count_long,
-    by='count',
-    min_count=2,
-    force_group=['Other', 'Not sure', 'Aggregate total', 'Aggregate Total',
-                 "Don't know", 'N/A'],
-    omit_categories=['Internal Capital'],
-  )
+  # ── Group small sources independently for each view ──
+  force = ['Other', 'Not sure', 'Aggregate total', 'Aggregate Total', "Don't know", 'N/A']
+  if not df_count_long.empty:
+    df_count_long = group_small_sources(
+      df_count_long, by='count', min_count=2,
+      force_group=force, omit_categories=['Internal Capital'],
+    )
+  if not df_amount_long.empty:
+    df_amount_long = group_small_sources(
+      df_amount_long, by='pct_within_category', threshold=0.1,
+      force_group=force, omit_categories=['Crowdfunding'],
+    )
 
-  df_amount_long = group_small_sources(
-    df_amount_long,
-    by='pct_within_category',
-    threshold=0.1,
-    force_group=['Other', 'Not sure', 'Aggregate total', 'Aggregate Total',
-                 "Don't know", 'N/A'],
-    omit_categories=['Crowdfunding'],
-  )
+  # ── Aggregate to (source, category, value) ──
+  df_count = (df_count_long.groupby(['source', 'category']).size().reset_index(name='value')
+              if not df_count_long.empty else pd.DataFrame(columns=['source', 'category', 'value']))
+  df_amount = (df_amount_long.groupby(['source', 'category'])['amount'].sum().reset_index(name='value')
+               if not df_amount_long.empty else pd.DataFrame(columns=['source', 'category', 'value']))
 
-  # ── Aggregate to (source, category, value) shape ──
-  df_count  = df_count_long.groupby(['source', 'category']).size().reset_index(name='value')
-  df_amount = df_amount_long.groupby(['source', 'category'])['amount'].sum().reset_index(name='value')
+  def text_colour(hex_colour):
+    """White on dark tiles, dark navy on light tiles."""
+    try:
+      h = hex_colour.lstrip('#')
+      r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+      return DARK_TEXT if (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 else LIGHT_TEXT
+    except Exception:
+      return LIGHT_TEXT
 
-  # ── Helper to build one treemap trace ──
-  def build_trace(grouped_df, visible, hover_prefix=''):
+  # ── One treemap trace ──
+  def build_trace(grouped_df, visible, mode):
     if grouped_df.empty:
       return go.Treemap(labels=[], parents=[], values=[], visible=visible)
 
+    # Category order follows COLOUR_MAPPING in config.py (same as the Sankey)
+    cat_rank   = {c: r for r, c in enumerate(COLOUR_MAPPING)}
+    categories = sorted(grouped_df['category'].unique(), key=lambda c: cat_rank.get(c, len(cat_rank)))
     cat_totals = grouped_df.groupby('category')['value'].sum().to_dict()
-    labels, parents, values, colors, text_colors = [], [], [], [], []
 
-    for cat in grouped_df['category'].unique():
+    ids, labels, parents, values, colours, fonts, templates = [], [], [], [], [], [], []
+
+    for cat in categories:
+      col = COLOUR_MAPPING.get(cat, OTHER_GREY)
+      ids.append(f'cat::{cat}')
       labels.append(cat)
       parents.append('')
       values.append(cat_totals[cat])
-      col = COLOUR_MAPPING.get(cat, '#9A928C')
-      colors.append(col)
-      text_colors.append(get_contrast_color(col))
+      colours.append(col)
+      fonts.append(text_colour(col))
+      templates.append('<b>%{label}</b>')                             # category heading
 
     for _, r in grouped_df.iterrows():
-      labels.append(wrap_text(r['source'], width=20) if r['source'] else r['source'])
-      parents.append(r['category'])
+      col = COLOUR_MAPPING.get(r['category'], OTHER_GREY)
+      ids.append(f"src::{r['category']}::{r['source']}")
+      labels.append(wrap_text(str(r['source']), width=LABEL_WRAP) if r['source'] else '')
+      parents.append(f"cat::{r['category']}")
       values.append(r['value'])
-      col = COLOUR_MAPPING.get(r['category'], '#9A928C')
-      colors.append(col)
-      text_colors.append(get_contrast_color(col))
+      colours.append(col)
+      fonts.append(text_colour(col))
+      templates.append('%{label}<br><b>%{percentRoot:.0%}</b>')      # name + share of the whole
+
+    if mode == 'count':
+      hover = '<b>%{label}</b><br>%{value:,.0f} projects<br>%{percentRoot:.0%} of all<extra></extra>'
+    else:
+      hover = '<b>%{label}</b><br>$%{value:,.0f}<br>%{percentRoot:.0%} of all<extra></extra>'
 
     return go.Treemap(
-      labels=labels, parents=parents, values=values,
+      ids=ids, labels=labels, parents=parents, values=values,
       branchvalues='total',
+      sort=True,
       visible=visible,
-      marker=dict(colors=colors, line=dict(color='white', width=2)),
-      textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=text_colors),
+      marker=dict(colors=colours, line=dict(color='white', width=2)),
+      tiling=dict(pad=3),
+      pathbar=dict(visible=False),
+      texttemplate=templates,
+      textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=fonts),
       textposition='middle center',
-      hovertemplate='<b>%{label}</b><br>' + hover_prefix + '%{value:,.0f}<extra></extra>',
+      hovertemplate=hover,
+      hoverlabel=dict(bgcolor='white', bordercolor='#D1D5DD',
+                      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
     )
 
-  # ── Build figure with both traces, count visible by default ──
   fig = go.Figure()
-  fig.add_trace(build_trace(df_count,  visible=True,  hover_prefix=''))
-  fig.add_trace(build_trace(df_amount, visible=False, hover_prefix='$'))
+  fig.add_trace(build_trace(df_count,  visible=True,  mode='count'))
+  fig.add_trace(build_trace(df_amount, visible=False, mode='amount'))
 
   fig.update_layout(
     margin=dict(l=0, r=0, b=0),
     title=dict(text='Common Financing Mechanisms used in the Dataset'),
-    updatemenus=[dict(
-      type='buttons',
-      direction='left',
-      buttons=[
-        dict(
-          label='By Project Count',
-          method='update',
-          args=[{'visible': [True, False]}],
-        ),
-        dict(
-          label='By Dollar Amount',
-          method='update',
-          args=[{'visible': [False, True]}],
-        ),
-      ],
-      pad={'r': 10, 't': 10},
-      showactive=True,
-      x=0.65, y=1.07,
-      xanchor='left', yanchor='top',
-      bgcolor='rgba(255, 255, 255, 0.8)',
-      bordercolor='gray',
-      borderwidth=1,
-    )],
+    uniformtext=dict(minsize=MIN_TEXT_SIZE, mode='hide'),
   )
-
   return fig
-
 
 def create_scale_pies_internal(df):
   SCALE_ORDER = [

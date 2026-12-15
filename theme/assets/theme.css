@@ -2288,7 +2288,7 @@ div.plot-container.plotly svg.main-svg {
    9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
    =====================================================================
    New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card, v2-data-card-image,
-                               v2-chart-scroll
+                               v2-chart-scroll, v2-data-card-stacked
    Reused from section 8:      v2-page, v2-page-label, v2-content-row, v2-equal-height
 
    Colours are chosen in the designer. The colours below are only defaults for when a
@@ -2466,6 +2466,7 @@ div.plot-container.plotly svg.main-svg {
     margin-bottom: 6px;
   }
 }
+
 /* ----- stack columns earlier on small laptops (same idea as v2-content-row on Overview) -----
    Anvil's own "wrap on tablet" only stacks around 990px, but the sidebar takes ~260px, so
    side-by-side columns get cramped well before that. Change the numbers to stack sooner/later. */
@@ -2495,7 +2496,14 @@ div.plot-container.plotly svg.main-svg {
   }
 }
 
-/* chart height follows the screen, but never shorter than 360px or taller than 680px */
-.anvil-role-v2-chart-scroll .js-plotly-plot {
-  height: clamp(360px, 55vh, 680px) !important;
+/* ----- stacked chart card: text on top, chart full width below, at every screen size -----
+   Used by the ChartCard component when its layout is "stacked" (it adds this role next to
+   v2-data-card), e.g. for cards that sit two to a row. Same rule as the 1300px one above. */
+.anvil-role-v2-data-card-stacked .anvil-panel-row:not(.anvil-role-v2-data-card-stacked .anvil-panel-col .anvil-panel-row) {
+  flex-wrap: wrap !important;
+}
+.anvil-role-v2-data-card-stacked .anvil-panel-col:not(.anvil-role-v2-data-card-stacked .anvil-panel-col .anvil-panel-col) {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
