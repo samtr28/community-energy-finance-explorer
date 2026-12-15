@@ -2287,7 +2287,8 @@ div.plot-container.plotly svg.main-svg {
 /* =====================================================================
    9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
    =====================================================================
-   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card, v2-data-card-image
+   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card, v2-data-card-image,
+                               v2-chart-scroll
    Reused from section 8:      v2-page, v2-page-label, v2-content-row, v2-equal-height
 
    Colours are chosen in the designer. The colours below are only defaults for when a
@@ -2445,4 +2446,56 @@ div.plot-container.plotly svg.main-svg {
 /* phones: the picture column would drop under the text, so hide it */
 @media (max-width: 800px) {
   .anvil-role-v2-data-card-image { display: none !important; }
+}
+
+/* ----- wide charts on phones: scroll sideways instead of squashing -----
+   Give a Plot the role v2-chart-scroll (e.g. the Sankey). Below 760px wide the chart keeps
+   a readable width of 720px and the reader swipes sideways; a small hint appears above it.
+   Wider screens are not affected. */
+@media (max-width: 760px) {
+  .anvil-role-v2-chart-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .anvil-role-v2-chart-scroll .js-plotly-plot { min-width: 720px; }
+  .anvil-role-v2-chart-scroll::before {
+    content: "Swipe sideways to see the whole chart \2192";
+    display: block;
+    font-size: 14px;
+    color: %color:Navy Lighter 1%;
+    margin-bottom: 6px;
+  }
+}
+/* ----- stack columns earlier on small laptops (same idea as v2-content-row on Overview) -----
+   Anvil's own "wrap on tablet" only stacks around 990px, but the sidebar takes ~260px, so
+   side-by-side columns get cramped well before that. Change the numbers to stack sooner/later. */
+
+/* header: heading and the three buttons stack (buttons go under the heading) */
+@media (max-width: 1100px) {
+  .anvil-role-v2-data-header .anvil-panel-col .anvil-panel-row { flex-wrap: wrap !important; }
+  .anvil-role-v2-data-header .anvil-panel-col .anvil-panel-col {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  /* stacked buttons don't stretch across the whole header */
+  .anvil-role-v2-data-header .anvil-m3-button { max-width: 320px; }
+}
+
+/* cards with text left / chart right: text goes on top, chart full width below.
+   (Not the Add your project card: its picture column stays beside the text.) */
+@media (max-width: 1300px) {
+  .anvil-role-v2-data-card:not(:has(.anvil-role-v2-data-card-image)) .anvil-panel-row:not(.anvil-role-v2-data-card .anvil-panel-col .anvil-panel-row) {
+    flex-wrap: wrap !important;
+  }
+  .anvil-role-v2-data-card:not(:has(.anvil-role-v2-data-card-image)) .anvil-panel-col:not(.anvil-role-v2-data-card .anvil-panel-col .anvil-panel-col) {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* chart height follows the screen, but never shorter than 360px or taller than 680px */
+.anvil-role-v2-chart-scroll .js-plotly-plot {
+  height: clamp(360px, 55vh, 680px) !important;
 }

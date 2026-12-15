@@ -71,20 +71,28 @@ color_scheme:
   - {color: '#882922', name: Brick Red}
   - {color: '#b2746f', name: Brick Red Lighter}
   - {color: '#d5b4b2', name: Brick Red Lightest}
-  - {color: '#ED781B', name: Orange}
-  - {color: '#a65412', name: 'Orange Dark '}
-  - {color: '#f6bc8d', name: Orange Lightest}
   - {color: '#8462B5', name: Purple}
   - {color: '#B54E81', name: Pink}
   - {color: '#C6CC76', name: 'Lime Green '}
   - {color: '#9A928C', name: 'Grey '}
   - {color: '#e2dcd9', name: Sand}
   - {color: '#FFFFFF', name: White}
-  - {color: '#392000', name: 'Yellow Dark Text '}
-  - {color: '#00484C', name: Teal Dark Text}
-  - {color: '#003832', name: Green Dark Text}
-  - {color: '#002038', name: Blue Dark Text}
-  - {color: '#D4610F', name: Orange Text}
+  - {color: '#513300', name: 'Yellow Dark Text '}
+  - {color: '#714700', name: Yellow Rich Text}
+  - {color: '#033C42', name: 'Teal Dark Text '}
+  - {color: '#05555E', name: Teal Rich Text}
+  - {color: '#0B919A', name: Teal Middle}
+  - {color: '#0A3834', name: Green Dark Text}
+  - {color: '#002E52', name: Blue Dark Text}
+  - {color: '#ed781b', name: Orange}
+  - {color: '#a55412', name: 'Orange Dark '}
+  - {color: '#f19349', name: Orange Lighter 1}
+  - {color: '#f4ae76', name: Orange Lighter 2}
+  - {color: '#F8C9A4', name: Orange Lightest 1}
+  - {color: '#FBE4D1', name: Orange Lightest 2}
+  - {color: '#572800', name: Orange Dark Text}
+  - {color: '#7C3A00', name: Orange Rich Text}
+  - {color: '#D4610F', name: Orange Middle}
   preset_groups:
   - name: Colour Scheme
     options:
@@ -423,3 +431,4 @@ roles:
 - {name: v2-data-sticky-bar}
 - {name: v2-data-card}
 - {name: v2-data-card-image}
+- {name: v2-chart-scroll}

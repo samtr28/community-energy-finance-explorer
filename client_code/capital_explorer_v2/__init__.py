@@ -29,10 +29,14 @@ PLOTS = {
 SMALL_TOP_MARGIN = 16
 TIGHTEN_TOP = {'stacked_bar', 'time_chart', 'box_plot', 'bottleneck_chart', 'alt_financing_bar'}
 
+# Charts whose own title is HIDDEN on screen (empty = every chart shows its title).
+# Example: HIDE_TITLE = {'treemap'}
+HIDE_TITLE = set()
+
 # (text component, Read more link, lines shown before "Read more")
 # Any pair you haven't added in the designer yet is skipped.
 READ_MORE = [
-  ('sankey_text',        'sankey_more_link',   3),
+  ('sankey_text',        'sankey_more_link',   15),
   ('rich_text_3',        'treemap_more_link',  3),
   ('text_2',             'pies_more_link',     3),
   ('text_10',            'pies_note_more_link', 2),
@@ -112,8 +116,14 @@ class capital_explorer_v2(capital_explorer_v2Template):
       plot = getattr(self, plot_name, None)
       if fig is None or plot is None:
         continue
-      margin = SMALL_TOP_MARGIN if key in TIGHTEN_TOP else None
-      self._titles[key] = strip_title(fig, margin_top=margin)
+      if key in HIDE_TITLE:
+        margin = SMALL_TOP_MARGIN if key in TIGHTEN_TOP else None
+        self._titles[key] = strip_title(fig, margin_top=margin)
+      else:
+        try:
+          self._titles[key] = fig.layout.title.text or ''   # used for the download banner
+        except Exception:
+          self._titles[key] = ''
       plot.figure = fig
 
     self._draw_add_card(all_charts.get('total_projects'))

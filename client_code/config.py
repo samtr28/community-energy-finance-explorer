@@ -6,6 +6,20 @@
 
 from anvil import app
 
+def theme_colour(name, fallback):
+  """
+  A colour from Theme > Colour Scheme, looked up by its name (e.g. 'Orange').
+  Uses `fallback` if the theme isn't available here or the name isn't found.
+  Names with a trailing space in the theme (e.g. 'Lime Green ') are found too.
+  """
+  try:
+    colours = app.theme_colors
+    for key in (name, name + ' '):
+      if key in colours:
+        return colours[key]
+  except Exception:
+    pass
+  return fallback
 
 # ==================== DISPLAY FONT CONSTANTS ====================
 # Used by apply_display_template() in Export_Utils.py (server)
@@ -14,7 +28,7 @@ from anvil import app
 FONT_FAMILY  = 'Arial, sans-serif'   # body — tick labels, legend, bar text
 TITLE_FONT_FAMILY = '"Century Gothic", Questrial, Arial, sans-serif'  # title — matches site headings
 FONT_SIZE   = 14   # base size — tick labels, legend, hover, bar text
-FONT_COLOR  = 'black'
+FONT_COLOR  = theme_colour('Navy Dark', '#111F3C')   # dark navy chart text (was black)
 TITLE_SIZE  = 20    # noticeably larger than body text
 TITLE_PAD_B = 14    # pixels of space between title and plot area
 MARGIN_TOP  = 52    # top margin — must be large enough to fit the title
@@ -56,41 +70,55 @@ gradient_palette = [
 # ==================== CATEGORY COLOUR MAPPING ====================
 # Maps financing category names (and their variants) to brand colours.
 
+# Financing category colours, read from Theme > Colour Scheme by name.
+# To change a category's colour, change the theme colour (or the name used here).
+_DEBT      = theme_colour('Orange',           '#ED781B')
+_COMMUNITY = theme_colour('Teal',             '#0FAFB9')
+_GRANTS    = theme_colour('Blue',             '#005493')
+_INTERNAL  = theme_colour('Purple',           '#8462B5')
+_EQUITY    = theme_colour('Lime Green',       '#C6CC76')
+_CROWD     = theme_colour('Pink',             '#B54E81')
+_TAX       = theme_colour('Yellow',           '#F5AA1C')
+_GUARANTEE = theme_colour('Blue',             '#005493')
+_LEASING   = theme_colour('Green',            '#2D847B')
+_P3        = theme_colour('Blue Lighter 2',   '#6698BE')
+_FIT_PPA   = theme_colour('Green Lighter 2',  '#81B5B0')
+_OTHER     = theme_colour('Grey',             '#9A928C')
+
 COLOUR_MAPPING = {
-  # Grants
-  'Grants':                                     '#005694',
-  'Grants & non-repayable contributions':       '#005694',
-  # Equity
-  'Equity':                                     '#d7da7c',
-  'External equity investments':                '#d7da7c',
-  # Debt
-  'Debt':                                       '#c63527',
-  'Debt financing':                             '#c63527',
-  # Crowdfunding
-  'Crowdfund':                                  '#7b38c7',
-  'Crowdfunding campaigns':                     '#7b38c7',
-  'Crowdfunding':                               '#7b38c7',
-  # Internal capital
-  'Internal capital':                           '#76b37f',
-  'Internal/owner-contributed capital':         '#76b37f',
-  # Community finance
-  'Community finance':                          '#0FAFB9',
-  'Community finance models':                   '#0FAFB9',
-  'Community financing':                        '#0FAFB9',
-  # Other financing types
-  'Tax credits':                                '#f5aa1c',
-  'Tax credits/accelerated depreciation':       '#f5aa1c',
-  'Loan guarantees':                            '#DE7002',
-  'Loan guarantees/credit enhancements':        '#DE7002',
-  'Leasing':                                    '#7e570f',
-  'Leasing/third-party ownership models':       '#7e570f',
-  'Public Private Partnership (P3)':            '#2d847b',
-  'Public Private Partnership':                 '#2d847b',
-  'Feed-in tariffs/power purchase agreements':  '#00504a',
-  'Other':                                      '#8e9099',
+  # The ORDER of this list is the order of the categories in the Sankey (top to bottom)
+  # 1. Community financing → teal
+  'Community finance':                          _COMMUNITY,
+  'Community finance models':                   _COMMUNITY,
+  'Community financing':                        _COMMUNITY,
+  # 2. Debt financing → orange
+  'Debt':                                       _DEBT,
+  'Debt financing':                             _DEBT,
+  # 3. Internal capital → purple
+  'Internal capital':                           _INTERNAL,
+  'Internal/owner-contributed capital':         _INTERNAL,
+  # 4. Grants
+  'Grants':                                     _GRANTS,
+  'Grants & non-repayable contributions':       _GRANTS,
+  # 5. External equity → lime
+  'Equity':                                     _EQUITY,
+  'External equity investments':                _EQUITY,
+  # 6. Crowdfunding → pink
+  'Crowdfund':                                  _CROWD,
+  'Crowdfunding campaigns':                     _CROWD,
+  'Crowdfunding':                               _CROWD,
+  # Smaller financing types
+  'Tax credits':                                _TAX,
+  'Tax credits/accelerated depreciation':       _TAX,
+  'Loan guarantees':                            _GUARANTEE,
+  'Loan guarantees/credit enhancements':        _GUARANTEE,
+  'Leasing':                                    _LEASING,
+  'Leasing/third-party ownership models':       _LEASING,
+  'Public Private Partnership (P3)':            _P3,
+  'Public Private Partnership':                 _P3,
+  'Feed-in tariffs/power purchase agreements':  _FIT_PPA,
+  'Other':                                      _OTHER,
 }
-
-
 
 # Default category display order
 CATEGORY_ORDER = [

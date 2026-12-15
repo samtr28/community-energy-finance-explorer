@@ -358,7 +358,7 @@ def create_box_plot_internal(df, category_order):
     .apply(standardize_category_name))
 
   filtered_order = [c for c in category_order if c in df_long['category'].values]
-  color_map = {c: COLOUR_MAPPING.get(c, '#808080') for c in df_long['category'].unique()}
+  color_map = {c: COLOUR_MAPPING.get(c, '#9A928C') for c in df_long['category'].unique()}
 
   fig = px.box(
     df_long, x='category', y='percent', points='all', color='category',
@@ -384,7 +384,7 @@ def create_time_chart_internal(df, category_order):
   """
   df          = df[df['category'] != 'Internal capital']
   averages    = df.groupby('category')['time_to_funding'].mean().reindex(category_order)
-  bar_colors  = [COLOUR_MAPPING.get(c, '#808080') for c in averages.index]
+  bar_colors  = [COLOUR_MAPPING.get(c, '#9A928C') for c in averages.index]
   text_colors = [get_contrast_color(c) for c in bar_colors]
 
   fig = go.Figure(data=[go.Bar(
@@ -408,10 +408,25 @@ def create_sankey_internal(df, proj_types=None):
   """
   Sankey: capital flow from Funding Source → Category → Project Type.
   Internal capital handled separately (no upstream source nodes).
-  Links are semi-transparent versions of the category colour.
-  Chart-specific: node/link colours, bold node labels.
+  Links are semi-transparent versions of the category colour (COLOUR_MAPPING in config.py).
+  Chart-specific: node/link colours, column headings, totals on the middle column, hover boxes.
   Note: proj_type filter excluded from input df — all project types appear.
   """
+  # ── Look and feel (change here) ──
+  TEXT_COLOUR      = FONT_COLOR   # dark navy from config.py (Theme 'Navy Dark')
+  TECH_NODE_COLOUR = FONT_COLOR   # energy technologies (right column) in dark navy too
+  OTHER_GREY       = '#9A928C'    # brand warm grey, for anything without its own colour
+  LINK_OPACITY     = 0.4          # 0 = invisible links, 1 = solid
+  SMALL_SOURCE_PCT = 0.05         # sources under 5% of their category are grouped into "Other …"
+  SHOW_TOTALS      = True         # show the $ total under each middle-column label
+  SORT_ORDER       = 'category'   # 'category' = in the order of COLOUR_MAPPING in config.py,
+                                  #   biggest first within each; 'size' = biggest first
+  WRAP_AT          = 28           # labels longer than this many characters wrap onto a second line
+  NODE_GAP         = 0.02         # SMALLEST space between bars; each column spreads out to fill the height
+  MIN_TOTAL_SHARE  = 0.03         # bars smaller than 3% of their column get the total on the SAME line
+  SMALL_TECH_PCT   = 0.01         # technologies under 1% of the total are grouped as "Other technologies"
+  OTHER_TECH_LABEL = 'Other technologies'
+
   df = df.copy()
   for col in ['project_type', 'amount', 'category', 'source']:
     if col not in df.columns:
@@ -421,12 +436,10 @@ def create_sankey_internal(df, proj_types=None):
     lambda x: x if isinstance(x, list) else ([] if pd.isna(x) else [x])
   )
   df['amount'] = pd.to_numeric(df['amount'], errors='coerce').fillna(0)
-  
+
   # ── Group small sources to reduce Sankey node clutter ──
-  df = group_small_sources(df, by='pct_within_category', threshold=0.03)
-  
-  # Split amount evenly across project types
-  df['pt_count'] = df['project_type'].apply(len).replace(0, 1)
+  df = group_small_sources(df, by='pct_within_category', threshold=SMALL_SOURCE_PCT)
+
   # Split amount evenly across project types
   df['pt_count'] = df['project_type'].apply(len).replace(0, 1)
   df['amount']   = df['amount'] / df['pt_count']
@@ -435,6 +448,17 @@ def create_sankey_internal(df, proj_types=None):
   if proj_types:
     df = df[df['project_type'].isin(proj_types)]
   df = df.drop(columns=['pt_count'], errors='ignore')
+
+  # ── Group very small technologies into "Other technologies" ──
+  # Skipped when the Technology filter is used, so a chosen technology always shows by name.
+  grouped_techs = []
+  if not proj_types and SMALL_TECH_PCT:
+    tech_totals = df.groupby('project_type')['amount'].sum()
+    grand_total = tech_totals.sum() or 1
+    small = [t for t, v in tech_totals.items() if v / grand_total < SMALL_TECH_PCT]
+    if len(small) > 1:                       # grouping a single item would only rename it
+      grouped_techs = sorted(small)
+      df.loc[df['project_type'].isin(small), 'project_type'] = OTHER_TECH_LABEL
 
   df_internal = df[df['category'] == 'Internal capital'].copy()
   df_other    = df[df['category'] != 'Internal capital'].copy()
@@ -457,24 +481,24 @@ def create_sankey_internal(df, proj_types=None):
   sources = ([node_index.get(r['source'])   for _, r in agg_s2c.iterrows()] +
              [node_index.get(r['category']) for _, r in agg_c2p.iterrows()] +
              [node_index.get('Internal capital')] * len(agg_i2p))
-  targets = ([node_index.get(r['category'])    for _, r in agg_s2c.iterrows()] +
-             [node_index.get(r['project_type'])for _, r in agg_c2p.iterrows()] +
-             [node_index.get(r['project_type'])for _, r in agg_i2p.iterrows()])
+  targets = ([node_index.get(r['category'])     for _, r in agg_s2c.iterrows()] +
+             [node_index.get(r['project_type']) for _, r in agg_c2p.iterrows()] +
+             [node_index.get(r['project_type']) for _, r in agg_i2p.iterrows()])
   values  = list(agg_s2c['amount']) + list(agg_c2p['amount']) + list(agg_i2p['amount'])
 
   def make_transparent(color):
     try:
       if isinstance(color, str) and color.startswith('#') and len(color) == 7:
         r, g, b = int(color[1:3],16), int(color[3:5],16), int(color[5:7],16)
-        return f'rgba({r},{g},{b},0.3)'
+        return f'rgba({r},{g},{b},{LINK_OPACITY})'
     except Exception:
       pass
-    return 'rgba(128,128,128,0.3)'
+    return f'rgba(154,146,140,{LINK_OPACITY})'   # warm grey
 
   link_colors = (
-    [make_transparent(COLOUR_MAPPING.get(r['category'], '#808080')) for _, r in agg_s2c.iterrows()] +
-    [make_transparent(COLOUR_MAPPING.get(r['category'], '#808080')) for _, r in agg_c2p.iterrows()] +
-    [make_transparent(COLOUR_MAPPING.get('Internal capital', '#808080'))] * len(agg_i2p)
+    [make_transparent(COLOUR_MAPPING.get(r['category'], OTHER_GREY)) for _, r in agg_s2c.iterrows()] +
+    [make_transparent(COLOUR_MAPPING.get(r['category'], OTHER_GREY)) for _, r in agg_c2p.iterrows()] +
+    [make_transparent(COLOUR_MAPPING.get('Internal capital', OTHER_GREY))] * len(agg_i2p)
   )
 
   # Tiny invisible link keeps Internal capital in the middle column
@@ -495,66 +519,140 @@ def create_sankey_internal(df, proj_types=None):
   sv, tv, vv, cv = zip(*valid)
   source_to_cat  = (df_other.groupby('source')['category'].first().to_dict()
                     if not df_other.empty else {})
+
   node_colors = [
-    COLOUR_MAPPING.get(source_to_cat.get(n), '#808080') if n in sources_list else
-    COLOUR_MAPPING.get(n, '#808080')                    if n in categories_list or n == 'Internal capital' else
-    '#696969'
+    COLOUR_MAPPING.get(source_to_cat.get(n), OTHER_GREY) if n in sources_list else
+    COLOUR_MAPPING.get(n, OTHER_GREY)                    if n in categories_list or n == 'Internal capital' else
+    TECH_NODE_COLOUR
     for n in all_nodes
   ]
 
+  # Labels: the middle column (instruments) also shows its $ total on a second line
+  def short_money(x):
+    if x >= 1e9: return f'${x/1e9:.1f}B'
+    if x >= 1e6: return f'${x/1e6:.1f}M'
+    if x >= 1e3: return f'${x/1e3:.0f}K'
+    return f'${x:,.0f}'
+
+  inflow, outflow = {}, {}
+  for s, t, v in zip(sv, tv, vv):
+    outflow[s] = outflow.get(s, 0) + v
+    inflow[t]  = inflow.get(t, 0) + v
+  node_value = [max(inflow.get(i, 0), outflow.get(i, 0)) for i in range(len(all_nodes))]
+
+  def wrap(text, width=WRAP_AT):
+    # Break long labels at a space so they take two short lines instead of one long one
+    words, lines, line = str(text).split(), [], ''
+    for w in words:
+      if line and len(line) + 1 + len(w) > width:
+        lines.append(line)
+        line = w
+      else:
+        line = f'{line} {w}'.strip()
+    if line:
+      lines.append(line)
+    return '<br>'.join(lines)
+
+  middle = set(categories_list) | {'Internal capital'}
+  middle_sum = sum(node_value[node_index[n]] for n in all_nodes if n in middle) or 1
+  labels = []
+  for i, n in enumerate(all_nodes):
+    if SHOW_TOTALS and n in middle and node_value[i] > 1:
+      money = short_money(node_value[i])
+      if node_value[i] / middle_sum >= MIN_TOTAL_SHARE:
+        labels.append(f'{wrap(n)}<br><b>{money}</b>')   # big bar: total on the line below
+      else:
+        labels.append(f'{n}  <b>{money}</b>')           # thin bar: total on the same line, so it can't collide
+    else:
+      labels.append(wrap(n))
+
+  # ── Fixed order and positions for each column ──
+  # Category rank comes from the order of COLOUR_MAPPING in config.py
+  cat_rank = {c: r for r, c in enumerate(COLOUR_MAPPING)}
+  def rank(cat):
+    return cat_rank.get(cat, len(cat_rank))
+
+  right_order = sorted(proj_list, key=lambda n: (n == OTHER_TECH_LABEL, -node_value[node_index[n]]))   # biggest first, "Other" last
+  middle_nodes = [n for n in all_nodes if n in middle]
+  if SORT_ORDER == 'category':
+    left_order   = sorted(sources_list, key=lambda n: (rank(source_to_cat.get(n)), -node_value[node_index[n]]))
+    middle_order = sorted(middle_nodes, key=lambda n: (rank(n), -node_value[node_index[n]]))
+  else:   # 'size'
+    left_order   = sorted(sources_list, key=lambda n: -node_value[node_index[n]])
+    middle_order = sorted(middle_nodes, key=lambda n: -node_value[node_index[n]])
+
+  columns  = [(0.001, left_order), (0.5, middle_order), (0.999, right_order)]
+  col_sums = [sum(node_value[node_index[n]] for n in order) for _, order in columns]
+  max_n    = max(len(order) for _, order in columns) or 1
+  scale    = (1 - NODE_GAP * (max_n - 1)) / (max(col_sums) or 1)   # same scale as Plotly's bar heights
+
+  node_x = [0.5] * len(all_nodes)
+  node_y = [0.5] * len(all_nodes)
+  for x, order in columns:
+    heights = [node_value[node_index[n]] * scale for n in order]
+    # Spread each column over the full height: whatever height the bars don't use is
+    # shared out evenly as gaps (never less than NODE_GAP). Columns with fewer or
+    # smaller bars therefore get more space between them.
+    free = 0.998 - sum(heights)
+    gap  = max(NODE_GAP, free / (len(order) - 1)) if len(order) > 1 else 0
+    top  = 0.001
+    for n, h in zip(order, heights):
+      i = node_index[n]
+      node_x[i] = x
+      node_y[i] = min(max(top + h / 2, 0.001), 0.999)   # Plotly positions bars by their centre
+      top += h + gap
+
+  plain_names = [str(n) for n in all_nodes]
+  hover_names = [f'{n} ({", ".join(grouped_techs)})' if n == OTHER_TECH_LABEL and grouped_techs else n
+                 for n in plain_names]   # hovering "Other technologies" lists what's in it
+  link_names  = [f'{plain_names[s]} → {plain_names[t]}' for s, t in zip(sv, tv)]
+
   fig = go.Figure(data=[go.Sankey(
-    arrangement='perpendicular',
+    arrangement='snap',                      # keeps the order set above
     node=dict(
-      align='center', thickness=15, line=dict(color='white', width=0),
-      label=[str(n) for n in all_nodes], color=node_colors,
-      hovertemplate='%{label}<br>$%{value:,.0f}<extra></extra>'
+      x=node_x,
+      y=node_y,
+      align='center',
+      thickness=16,
+      pad=12,
+      line=dict(color='white', width=1),     # thin white edge separates touching bars
+      label=labels,
+      color=node_colors,
+      customdata=hover_names,
+      hovertemplate='<b>%{customdata}</b><br>$%{value:,.0f}<extra></extra>'
     ),
     link=dict(
       source=list(sv), target=list(tv), value=list(vv), color=list(cv),
-      hovertemplate='%{source.label} → %{target.label}<br>$%{value:,.0f}<extra></extra>'
+      customdata=link_names,
+      hovertemplate='%{customdata}<br><b>$%{value:,.0f}</b><extra></extra>'
     ),
-    # Bold node labels — intentional override of base font weight
-    textfont=dict(color=FONT_COLOR, family=FONT_FAMILY, size=FONT_SIZE, weight='bold')
+    textfont=dict(color=TEXT_COLOUR, family=FONT_FAMILY, size=FONT_SIZE),
   )])
+
+  header_font = dict(family=FONT_FAMILY, size=14, color=TEXT_COLOUR, weight='bold')
   fig.update_layout(
-    margin=dict(l=0, r=0, b=10, t=0),  # increase t to make room for headers
+    margin=dict(l=0, r=0, b=10, t=0),
+    hoverlabel=dict(
+      bgcolor='white',
+      bordercolor='#D1D5DD',
+      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=TEXT_COLOUR),
+    ),
     title=dict(
       text='The Landscape of Community Energy Finance in Canada',
-      x=0,        # 0=left, 0.5=center, 1=right
-      y=1,     # 0=bottom, 1=top — adjust this to move up/down
-      xanchor='left',
-      yanchor='top',
+      x=0, y=1, xanchor='left', yanchor='top',
     ),
     annotations=[
-      dict(
-        text='<u>SOURCES & INTERMEDIARIES</u>',
-        x=0, y=1.02,
-        xref='paper', yref='paper',
-        xanchor='left', yanchor='bottom',
-        showarrow=False,
-        font=dict(family=FONT_FAMILY, size=12, color='#888888', weight='bold'),
-      ),
-      dict(
-        text='<u>INSTRUMENTS/MECHANISMS</u>',
-        x=0.5, y=1.02,
-        xref='paper', yref='paper',
-        xanchor='center', yanchor='bottom',
-        showarrow=False,
-        font=dict(family=FONT_FAMILY, size=12, color='#888888', weight='bold'),
-      ),
-      dict(
-        text='<u>ENERGY TECHNOLOGIES</u>',
-        x=1, y=1.02,
-        xref='paper', yref='paper',
-        xanchor='right', yanchor='bottom',
-        showarrow=False,
-        font=dict(family=FONT_FAMILY, size=12, color='#888888', weight='bold'),
-      ),
+      dict(text='Sources & intermediaries',   x=0,   y=1.02, xref='paper', yref='paper',
+           xanchor='left',   yanchor='bottom', showarrow=False, font=header_font),
+      dict(text='Instruments / mechanisms',   x=0.5, y=1.02, xref='paper', yref='paper',
+           xanchor='center', yanchor='bottom', showarrow=False, font=header_font),
+      dict(text='Energy technologies',        x=1,   y=1.02, xref='paper', yref='paper',
+           xanchor='right',  yanchor='bottom', showarrow=False, font=header_font),
     ],
   )
   return fig
 
-
+  
 def create_stacked_bar_internal(df, category_order):
   """
   Horizontal stacked bar: funding source breakdown within each category.
@@ -576,7 +674,7 @@ def create_stacked_bar_internal(df, category_order):
 
   def generate_shades(hex_color, n):
     if not hex_color or not hex_color.startswith('#'):
-      hex_color = '#808080'
+      hex_color = '#9A928C'
     r, g, b = int(hex_color[1:3],16), int(hex_color[3:5],16), int(hex_color[5:7],16)
     return [f'#{min(255,int(r*(0.75+0.6*i/max(n-1,1)))):02x}'
             f'{min(255,int(g*(0.75+0.6*i/max(n-1,1)))):02x}'
@@ -585,7 +683,7 @@ def create_stacked_bar_internal(df, category_order):
   color_map, order_map = {}, {}
   for grp in group_order:
     srcs   = df_grouped[df_grouped['category'] == grp].sort_values('amount', ascending=False)['source'].tolist()
-    shades = generate_shades(COLOUR_MAPPING.get(grp, '#808080'), len(srcs))
+    shades = generate_shades(COLOUR_MAPPING.get(grp, '#9A928C'), len(srcs))
     for i, src in enumerate(srcs):
       color_map[(grp, src)] = shades[i]
       order_map[(grp, src)] = i
@@ -602,7 +700,7 @@ def create_stacked_bar_internal(df, category_order):
   traces = []
   for src in all_sources:
     for _, row in df_grouped[df_grouped['source'] == src].iterrows():
-      color = color_map.get((row['category'], src), '#808080')
+      color = color_map.get((row['category'], src), '#9A928C')
       label = f'{src}: {row["percentage"]:.1f}%' if row['percentage'] >= 5 else ''
       traces.append(go.Bar(
         name=src,
@@ -772,7 +870,7 @@ def create_treemap_internal(df):
       labels.append(cat)
       parents.append('')
       values.append(cat_totals[cat])
-      col = COLOUR_MAPPING.get(cat, '#808080')
+      col = COLOUR_MAPPING.get(cat, '#9A928C')
       colors.append(col)
       text_colors.append(get_contrast_color(col))
 
@@ -780,7 +878,7 @@ def create_treemap_internal(df):
       labels.append(wrap_text(r['source'], width=20) if r['source'] else r['source'])
       parents.append(r['category'])
       values.append(r['value'])
-      col = COLOUR_MAPPING.get(r['category'], '#808080')
+      col = COLOUR_MAPPING.get(r['category'], '#9A928C')
       colors.append(col)
       text_colors.append(get_contrast_color(col))
 
@@ -886,7 +984,7 @@ def create_scale_pies_internal(df):
       labels=total_by_cat['category'],
       values=total_by_cat['amount'],
       domain=domain, title=title_style,
-      marker=dict(colors=[COLOUR_MAPPING.get(c, '#808080') for c in total_by_cat['category']]),
+      marker=dict(colors=[COLOUR_MAPPING.get(c, '#9A928C') for c in total_by_cat['category']]),
       texttemplate='%{percent:.1%}', textposition='inside',
       textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color='white'),
       sort=False,
@@ -899,7 +997,7 @@ def create_scale_pies_internal(df):
       labels=avg_pct['category'],
       values=avg_pct['avg_pct'],
       domain=domain, title=title_style,
-      marker=dict(colors=[COLOUR_MAPPING.get(c, '#808080') for c in avg_pct['category']]),
+      marker=dict(colors=[COLOUR_MAPPING.get(c, '#9A928C') for c in avg_pct['category']]),
       texttemplate='%{percent:.1%}', textposition='inside',
       textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color='white'),
       sort=False,
@@ -914,7 +1012,7 @@ def create_scale_pies_internal(df):
     fig.add_trace(go.Scatter(
       x=[None], y=[None],
       mode='markers',
-      marker=dict(size=10, color=COLOUR_MAPPING.get(cat, '#808080'), symbol='square'),
+      marker=dict(size=10, color=COLOUR_MAPPING.get(cat, '#9A928C'), symbol='square'),
       name=cat,
       showlegend=True,
       hoverinfo='skip',
@@ -1009,7 +1107,7 @@ def create_alt_financing_bar_internal(df):
 
   def generate_shades(base_color, n):
     if not base_color or not base_color.startswith('#'):
-      base_color = '#808080'
+      base_color = '#9A928C'
     if n == 1:
       return [base_color]
     r, g, b = int(base_color[1:3],16), int(base_color[3:5],16), int(base_color[5:7],16)
@@ -1039,7 +1137,7 @@ def create_alt_financing_bar_internal(df):
     grp_data = df_grouped[df_grouped['group'] == grp].sort_values('count', ascending=False)
 
     colour_key = GROUP_TO_COLOUR_KEY.get(grp, grp)
-    base       = COLOUR_MAPPING.get(colour_key, '#808080')
+    base       = COLOUR_MAPPING.get(colour_key, '#9A928C')
     shades     = generate_shades(base, len(grp_data))
 
     for i, (_, row) in enumerate(grp_data.iterrows()):
