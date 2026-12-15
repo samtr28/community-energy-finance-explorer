@@ -7,6 +7,11 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 import anvil
+from anvil.js import get_dom_node, window
+try:
+  from anvil.designer import in_designer
+except Exception:
+  in_designer = False
 
 
 class ChartCard(ChartCardTemplate):
@@ -25,9 +30,12 @@ class ChartCard(ChartCardTemplate):
     edge_colour        colour of the top edge (empty = teal)
     plot_height        chart height, e.g. 55vh
     layout             side (text left, chart right) or stacked (text on top, chart below)
+    text_width         side layout only: width of the text column in % (e.g. 33)
     views              view button labels, separated by commas, e.g. By Project Count, By Dollar Amount
     view_colour        colour of the selected view button (empty = Navy)
     show_download      show the Download button
+    phone_scroll       on phones, keep the chart 720px wide and scroll sideways (for wide
+                       charts like the Sankey); off = the chart shrinks to the phone's width
     card_background    card background (empty = white)
     title_colour       heading colour        (empty = as designed inside ChartCard)
     text_colour        description colour    (empty = as designed)
@@ -42,7 +50,8 @@ class ChartCard(ChartCardTemplate):
     card.selected_view         0, 1, ... the view now showing
   Events:
     download_click             the Download button was clicked
-    view_change(index, label)  a view button was clicked
+    x-view-change(index, label) a view button was clicked (nothing needs to listen;
+                               the card switches the chart itself)
 
   View buttons switch the chart by themselves when either
     - the figure has one trace per view (trace 0 = first view, trace 1 = second ...), or
@@ -61,9 +70,12 @@ class ChartCard(ChartCardTemplate):
     self._edge_colour = ''
     self._plot_height = '55vh'
     self._layout = 'side'
+    self._text_width = 33
+    self._note_moved = False
     self._views = ''
     self._view_colour = ''
     self._show_download = True
+    self._phone_scroll = False
     self._colours = {'card_background': '', 'title_colour': '', 'text_colour': '',
                      'link_colour': '', 'download_colour': '', 'note_colour': '',
                      'note_background': ''}
@@ -152,6 +164,16 @@ class ChartCard(ChartCardTemplate):
     self._update_look()
 
   @property
+  def text_width(self): return self._text_width
+  @text_width.setter
+  def text_width(self, value):
+    try:
+      self._text_width = float(value) if value not in (None, '') else 33
+    except Exception:
+      self._text_width = 33
+    self._update_look()
+
+  @property
   def views(self): return self._views
   @views.setter
   def views(self, value):
@@ -222,14 +244,41 @@ class ChartCard(ChartCardTemplate):
     self._update_colours()
 
   @property
+  def phone_scroll(self): return self._phone_scroll
+  @phone_scroll.setter
+  def phone_scroll(self, value):
+    self._phone_scroll = bool(value)
+    self._update_look()
+
+  @property
   def figure(self):
     return self.plot.figure
   @figure.setter
   def figure(self, fig):
     self._apply_view(fig)
     self.plot.figure = fig
+    self._fit_plot()
 
-  # the parts the page needs for Read more
+  def _fit_plot(self):
+    """Make the chart fill the card's width.
+    Plotly measures its box only when it first draws. If the card was still settling
+    (columns, stacking, the note moving), it keeps that first, too-narrow width.
+    'responsive' makes Plotly follow its box from then on, and a resize signal
+    (the same one the browser sends when the window changes size) makes every chart
+    measure again now that the page has finished laying out."""
+    try:
+      cfg = dict(self.plot.config or {})
+    except Exception:
+      cfg = {}
+    if not cfg.get('responsive'):
+      cfg['responsive'] = True
+      try:
+        self.plot.config = cfg
+      except Exception as e:
+        print(f"ChartCard config skipped: {e}")
+
+    _schedule_resize()
+
   @property
   def description_component(self): return self.description_text
   @property
@@ -269,6 +318,46 @@ class ChartCard(ChartCardTemplate):
     self.role = ['v2-data-card', 'v2-data-card-stacked'] if self._layout == 'stacked' else 'v2-data-card'
     self.plot.height = self._plot_height
     self.download_btn.visible = self._show_download
+    self.chart_wrap.role = 'v2-chart-scroll' if self._phone_scroll else None
+    self._update_columns()
+    self._place_note()
+
+  def _top_columns(self):
+    """The card's two main columns: [text column, chart column]."""
+    node = get_dom_node(self)
+    return list(node.querySelectorAll(
+      ':scope > .anvil-panel-section > .anvil-panel-section-container > '
+      '.anvil-panel-section-gutter > .anvil-panel-row:first-child > .anvil-panel-col'))
+
+  def _update_columns(self):
+    """Side layout: text column = text_width %, chart takes the rest. Tags the text
+    column (class v2-card-text) so the page can line up cards that sit side by side."""
+    try:
+      cols = self._top_columns()
+      if not cols:
+        return
+      cols[0].classList.add('v2-card-text')
+      if len(cols) > 1:
+        w = max(10, min(90, self._text_width))
+        cols[0].style.flex = f'0 0 {w}%'
+        cols[0].style.maxWidth = f'{w}%'
+        cols[1].style.flex = '1 1 0%'
+        cols[1].style.maxWidth = f'{100 - w}%'
+    except Exception as e:
+      print(f"ChartCard columns skipped: {e}")
+
+  def _place_note(self):
+    """Stacked layout: move the note under the chart and Download (its own row at the end)."""
+    if self._layout != 'stacked' or self._note_moved or in_designer:
+      return
+    parts = [self.note_box] if getattr(self, 'note_box', None) else [self.note_text, self.note_more_link]
+    try:
+      for comp in parts:
+        comp.remove_from_parent()
+        self.add_component(comp, full_width_row=True)
+      self._note_moved = True
+    except Exception as e:
+      print(f"ChartCard note move skipped: {e}")
 
   def _update_colours(self):
     """Each colour property wins when set; empty = the colour designed inside ChartCard."""
@@ -326,12 +415,9 @@ class ChartCard(ChartCardTemplate):
     if fig is not None:
       self._apply_view(fig)
       self.plot.figure = fig
-      try:
-        self.plot.redraw()
-      except Exception:
-        pass
+      self._fit_plot()
     labels = self._labels()
-    self.raise_event('view_change', index=index, label=labels[index] if index < len(labels) else '')
+    self.raise_event('x-view-change', index=index, label=labels[index] if index < len(labels) else '')
 
   def _apply_view(self, fig):
     """Show only the traces that belong to the selected view."""
@@ -343,9 +429,7 @@ class ChartCard(ChartCardTemplate):
       for i, t in enumerate(traces):
         view = None
         try:
-          meta = t.meta
-          if isinstance(meta, dict) and 'view' in meta:
-            view = int(meta['view'])
+          view = int(t.meta['view'])       # set on the server: meta={'view': n}
         except Exception:
           pass
         if view is None and len(traces) == n:
@@ -359,6 +443,24 @@ class ChartCard(ChartCardTemplate):
 
   def download_btn_click(self, **event_args):
     self.raise_event('download_click')
+
+
+# one shared resize signal for all cards (8 cards drawing at once send it only twice)
+_resize_timers = []
+
+def _schedule_resize():
+  def nudge(*args):
+    try:
+      evt = window.document.createEvent('Event')
+      evt.initEvent('resize', True, False)
+      window.dispatchEvent(evt)
+    except Exception as e:
+      print(f"ChartCard resize skipped: {e}")
+  for t in _resize_timers:
+    window.clearTimeout(t)
+  del _resize_timers[:]
+  _resize_timers.append(window.setTimeout(nudge, 50))
+  _resize_timers.append(window.setTimeout(nudge, 600))
 
 
 def _css_colour(value):

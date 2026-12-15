@@ -83,6 +83,13 @@ properties:
   name: views
   priority: 84
   type: string
+- default_value: 33
+  description: 'Side layout: width of the text column in % (e.g. 33)'
+  group: Chart
+  important: false
+  name: text_width
+  priority: 83
+  type: number
 - default_value: ''
   description: "\tOptional small note "
   group: Note
@@ -170,9 +177,9 @@ properties:
       <anvil-component type="m3._Components.Link" name="note_more_link" prop:text="Read more" prop:bold="true" prop:icon="mi:expand_circle_down" prop:text_color="theme:Navy Lighter 2" prop:font_size="14" prop:spacing='{"margin":["4",null,null,null]}' container:slot="card-content-container-slot"></anvil-component>
     </anvil-component>
   </anvil-component>
-  <anvil-component type="FlowPanel" name="views_panel" prop:gap="small" prop:vertical_align="middle" prop:spacing='{"margin":["0",null,"8",null]}' prop:visible="false" container:grid_position="CJOTBL,MVEMPN UHUWAA,HCMFJF"></anvil-component>
+  <anvil-component type="FlowPanel" name="views_panel" prop:gap="small" prop:vertical_align="middle" prop:spacing='{"margin":["0",null,"8",null]}' prop:visible="false" prop:align="right" container:grid_position="CJOTBL,MVEMPN UHUWAA,HCMFJF"></anvil-component>
   <anvil-component type="ColumnPanel" name="chart_wrap" prop:role="v2-chart-scroll" prop:spacing='{"margin":["0",null,"0",null]}' container:grid_position="CJOTBL,MVEMPN TQXRAO,VXIBNW">
-    <anvil-component type="Plot" name="plot" prop:height="50vh" container:grid_position="IZZMNY,STGUJQ"></anvil-component>
+    <anvil-component type="Plot" name="plot" prop:height="clamp(360px, 24vw, 520px" container:grid_position="IZZMNY,STGUJQ" container:full_width_row="true"></anvil-component>
   </anvil-component>
   <anvil-component type="m3._Components.Button" name="download_btn" prop:bold="true" prop:align="right" prop:icon="mi:download_for_offline" prop:underline="true" prop:icon_size="20" prop:icon_align="left" prop:text_color="theme:Blue" prop:icon_color="theme:Blue" prop:appearance="text" prop:font_size="16" prop:spacing='{"padding":[null,"24",null,"16"],"margin":["0","0","0","0"]}' prop:text="Download" on:click="self.download_btn_click" container:grid_position="CJOTBL,MVEMPN HMNWJW,UXLQVX" container:full_width_row="true"></anvil-component>
 </anvil-form>

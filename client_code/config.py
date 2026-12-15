@@ -235,3 +235,23 @@ def get_project_type_color(project_type):
   return PROJECT_TYPE_COLORS.get(project_type, '#8e9099')
 
 
+# ==================== SUPPORT MECHANISM GROUPS ====================
+# Colours for the four support mechanism groups. Used by the Support mechanisms chart
+# (Capital Explorer) and any other chart that shows these groups. Change a colour by
+# changing the theme colour name; the hex is only used if that name isn't in the theme.
+# The order here is also the order of the bars (top to bottom).
+MECHANISM_GROUP_COLOURS = {
+  'Revenue support mechanisms':          theme_colour('Navy',   '#182C56'),
+  'Risk reduction & credit enhancement': theme_colour('Brick Red',   '#882922'),
+  'Tax & cost reduction incentives':     theme_colour('Yellow', '#F5AA1C'),
+  'Delivery & ownership structures':     theme_colour('Green',  '#2D847B'),
+}
+
+# Text colours for the group headings (the bar colours above are often too light to read
+# as text). Dark versions of each colour, or Navy. Same theme-name rule as above.
+MECHANISM_GROUP_TEXT_COLOURS = {
+  'Revenue support mechanisms':          theme_colour('Navy', '#182C56'),
+  'Risk reduction & credit enhancement': theme_colour('Brick Red',   '#882922'),
+  'Tax & cost reduction incentives':     theme_colour('Yellow Rich Text', '#714700'),
+  'Delivery & ownership structures':     theme_colour('Green Dark', '#1F5C56'),
+}

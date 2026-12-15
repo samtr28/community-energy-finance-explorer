@@ -2392,9 +2392,24 @@ div.plot-container.plotly svg.main-svg {
   isolation: isolate;               /* lets a picture sit behind the text but above the card colour */
 }
 
-/* charts can't push a column wider than its share */
-.anvil-role-v2-data-card .anvil-panel-col { min-width: 0; }
-.anvil-role-v2-data-card .js-plotly-plot,
+/* charts can't push a column wider than its share.
+   A drawn chart is as wide as the window was when it drew. Without these rules that width
+   holds every box around it open, so when the window gets narrower the boxes can't shrink,
+   the chart measures its old width again, and the right side gets cut off. min-width: 0 lets
+   every box down to the chart shrink with the window; the chart then redraws to fit. */
+.anvil-role-v2-content-row .anvil-panel-col,
+.anvil-role-v2-data-card .anvil-panel-row,
+.anvil-role-v2-data-card .anvil-panel-col,
+.anvil-role-v2-data-card .col-padding,
+.anvil-role-v2-data-card .anvil-container { min-width: 0; }
+/* contain: inline-size = "don't let the drawn chart's width count when the page works out how
+   wide things should be". The chart then always takes the width it is given (and redraws to it),
+   so rows of two cards and the pies shrink smoothly with the window instead of being cut off. */
+.anvil-role-v2-data-card .js-plotly-plot {
+  width: 100% !important;
+  min-width: 0;
+  contain: inline-size;
+}
 .anvil-role-v2-data-card .plot-container,
 .anvil-role-v2-data-card .svg-container { max-width: 100% !important; }
 

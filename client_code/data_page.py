@@ -7,7 +7,8 @@
 #   - strip_title(): hides a Plotly title on screen (the card heading replaces it)
 #     and returns it so the download can still use it
 #   - draw_dot_grid(): the "Is yours one of them?" dots
-#   - use_image_as_card_picture(): shows an Image's picture as a card's faded backdrop
+#   - lines up chart cards that sit side by side in a v2-equal-height row (their text
+#     parts get the same height, so the charts start at the same line)
 #
 # Everything here only adds inline styles or the class "is-shown"; the look lives in
 # theme.css section 9 and in the designer.
@@ -94,8 +95,38 @@ class DataPageChrome:
       return
     for item in self._read_more:
       item['apply']()
+    self._align_cards()
     self._shown = None          # force the bar to re-position
     self._on_scroll()
+
+  # ---------- line up chart cards ----------
+
+  def _align_cards(self):
+    """
+    In rows with the role v2-equal-height, ChartCards that sit side by side get text
+    parts (title + description) of the same height, so their charts start at the same
+    line. Cards that have stacked (narrow screens) are left alone.
+    """
+    try:
+      for row in window.document.querySelectorAll('.anvil-role-v2-equal-height'):
+        texts = list(row.querySelectorAll('.v2-card-text'))
+        for t in texts:
+          t.style.minHeight = ''
+        if len(texts) < 2:
+          continue
+        # group by the line they start on (side by side = same top)
+        groups = {}
+        for t in texts:
+          top = round(t.getBoundingClientRect().top / 4)
+          groups.setdefault(top, []).append(t)
+        for group in groups.values():
+          if len(group) < 2:
+            continue
+          tallest = max(t.getBoundingClientRect().height for t in group)
+          for t in group:
+            t.style.minHeight = f'{tallest}px'
+    except Exception as e:
+      print(f"Card alignment skipped: {e}")
 
   # ---------- read more ----------
 
@@ -177,6 +208,7 @@ class DataPageChrome:
     def toggle(**event_args):
       state['open'] = not state['open']
       apply()
+      self._align_cards()
 
     link_comp.set_event_handler('click', toggle)
     self._read_more.append({'apply': apply})
@@ -234,5 +266,3 @@ def draw_dot_grid(component, n, size=14, gap=7):
   node.innerHTML = (
     f'<div style="display:flex;flex-wrap:wrap;gap:{gap}px">' + ''.join(dots) + '</div>'
   )
-
-

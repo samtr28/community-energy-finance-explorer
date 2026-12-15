@@ -24,7 +24,7 @@ class Base(BaseTemplate):
 
   def capital_nav_click(self, **event_args):
     """This method is called when the link is clicked"""
-    open_form('capital_explorer')
+    open_form('capital_explorer_v2')
     pass
 
   def ownership_nav_click(self, **event_args):
