@@ -34,7 +34,9 @@ Is yours one of them?" prop:style="headline" prop:scale="small" prop:text_color=
           <anvil-component type="Image" name="add_image" prop:source="_/theme/Graphics/IIH%20Teal%20network%20-%201%20Rising%20band.png" prop:display_mode="zoom_to_fill" prop:height="" prop:margin='["-20","-24","-18","-220"]' prop:role="v2-data-card-image" container:grid_position="CQRJVF,WLSMGU"></anvil-component>
         </anvil-component>
       </anvil-component>
-      <anvil-component type="LinearPanel" name="filter_bar" container:grid_position="QBDLFW,JFEFXD" container:full_width_row="true"></anvil-component>
+      <anvil-component type="ColumnPanel" name="filter_row" prop:role="v2-content-row" prop:col_spacing="none" prop:spacing='{"padding":[null,null,"16","56"]}' container:grid_position="QXNIZJ,KSSFOY" container:full_width_row="true">
+        <anvil-component type="LinearPanel" name="filter_bar" prop:spacing='{"margin":["0",null,"0",null]}' container:grid_position="IFTSYZ,JMINBX" container:full_width_row="true"></anvil-component>
+      </anvil-component>
     </anvil-component>
     <anvil-component type="ColumnPanel" name="parked" prop:visible="false" prop:spacing='{"margin":["50",null,null,null]}' container:full_width_row="true">
       <anvil-component type="m3._Components.Heading" name="heading_4" prop:background_color="" prop:bold="true" prop:font_family="" prop:spacing='{"margin":["","40%",null,null],"padding":[null,"",null,null]}' prop:text="Explore the sources &amp; types of capital enabling community clean energy projects across Canada." prop:text_color="" container:grid_position="IKTZIS,SUKFXS"></anvil-component>
