@@ -7,6 +7,7 @@
 #   - strip_title(): hides a Plotly title on screen (the card heading replaces it)
 #     and returns it so the download can still use it
 #   - draw_dot_grid(): the "Is yours one of them?" dots
+#   - use_image_as_card_picture(): shows an Image's picture as a card's faded backdrop
 #
 # Everything here only adds inline styles or the class "is-shown"; the look lives in
 # theme.css section 9 and in the designer.
@@ -233,3 +234,5 @@ def draw_dot_grid(component, n, size=14, gap=7):
   node.innerHTML = (
     f'<div style="display:flex;flex-wrap:wrap;gap:{gap}px">' + ''.join(dots) + '</div>'
   )
+
+

@@ -84,6 +84,7 @@ color_scheme:
   - {color: '#00484C', name: Teal Dark Text}
   - {color: '#003832', name: Green Dark Text}
   - {color: '#002038', name: Blue Dark Text}
+  - {color: '#D4610F', name: Orange Text}
   preset_groups:
   - name: Colour Scheme
     options:
@@ -421,3 +422,4 @@ roles:
 - {name: v2-data-header}
 - {name: v2-data-sticky-bar}
 - {name: v2-data-card}
+- {name: v2-data-card-image}

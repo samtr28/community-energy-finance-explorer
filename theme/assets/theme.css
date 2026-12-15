@@ -2287,7 +2287,7 @@ div.plot-container.plotly svg.main-svg {
 /* =====================================================================
    9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
    =====================================================================
-   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card
+   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card, v2-data-card-image
    Reused from section 8:      v2-page, v2-page-label, v2-content-row, v2-equal-height
 
    Colours are chosen in the designer. The colours below are only defaults for when a
@@ -2313,7 +2313,7 @@ div.plot-container.plotly svg.main-svg {
 /* header buttons: 44px tall touch targets, icon and label start at the left */
 .anvil-role-v2-data-header .anvil-m3-button {
   min-height: 44px;
-  justify-content: flex-start;
+  justify-content: flex-start;      /* icon + label start at the left */
 }
 
 /* The shared theme makes ALL button text bold (section 1), so the Bold box can't switch it off.
@@ -2377,7 +2377,7 @@ div.plot-container.plotly svg.main-svg {
    White, rounded, soft shadow, coloured top edge.
    Edge colour: type it in the panel's Border box in the designer, e.g.  5px solid #F5AA1C
    Only the top edge is drawn, whatever width the Border setting says (that is the one
-   !important here). Empty Border = teal edge. */
+   !important here). Empty Border = teal edge. Background: set it in the designer. */
 .anvil-role-v2-data-card {
   background: %color:White%;
   border-style: solid;
@@ -2385,9 +2385,10 @@ div.plot-container.plotly svg.main-svg {
   border-width: 5px 0 0 0 !important;
   border-radius: 16px;
   box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
-  padding: 20px 24px 18px;
+  padding: 20px 24px 18px;          /* no !important: designer Spacing can override any side */
   box-sizing: border-box;
   height: 100%;
+  isolation: isolate;               /* lets a picture sit behind the text but above the card colour */
 }
 
 /* charts can't push a column wider than its share */
@@ -2401,4 +2402,47 @@ div.plot-container.plotly svg.main-svg {
 
 @media (max-width: 800px) {
   .anvil-role-v2-data-card { padding: 16px 16px 14px; }
+}
+
+/* ----- picture in a card (the Add your project card) -----
+   The picture is an ordinary Image in its own column on the right of the card. Give the IMAGE
+   the role v2-data-card-image. Set in the designer:
+     Source          which picture
+     Height          leave EMPTY (the picture never sets the card's height; the text does)
+     Margin left     a NEGATIVE number (e.g. -220) slides it left, behind the text
+     Margin top/right/bottom  -20 / -24 / -18 take it out to the card's edges
+   The CSS takes the picture out of the layout (so it can't stretch the card), lays it over
+   its column, behind the text, shows the whole picture pinned to the top-right corner,
+   and sets how strong it is (opacity). */
+
+/* the picture's column is as tall as the text beside it, and is the frame for the picture */
+.anvil-role-v2-data-card .anvil-panel-row:has(.anvil-role-v2-data-card-image) { align-items: stretch; }
+.anvil-role-v2-data-card .anvil-panel-col:has(> .col-padding > .anvil-role-v2-data-card-image) {
+  display: flex;
+  flex-direction: column;
+}
+.anvil-role-v2-data-card .col-padding:has(> .anvil-role-v2-data-card-image) {
+  flex: 1;
+  position: relative;
+}
+
+.anvil-role-v2-data-card-image {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto !important;          /* the designer margins stretch it to the card edges */
+  min-height: 0 !important;
+  z-index: -1;                      /* behind the text and button */
+}
+.anvil-role-v2-data-card-image img {
+  object-fit: contain !important;           /* whole picture, never cut off */
+  object-position: right top !important;    /* pinned to the top-right corner */
+  opacity: 0.8;                             /* 1 = full strength; lower if it fights the text */
+}
+
+/* phones: the picture column would drop under the text, so hide it */
+@media (max-width: 800px) {
+  .anvil-role-v2-data-card-image { display: none !important; }
 }
