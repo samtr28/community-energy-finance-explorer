@@ -2283,3 +2283,242 @@ div.plot-container.plotly svg.main-svg {
   .anvil-role-v2-band { margin: 12px 16px 0 !important; }
   .anvil-role-v2-band :has(> img) { display: none; }
 }
+
+/* =====================================================================
+   9. DATA PAGES   (Capital Explorer v2; reused by Ownership Explorer and Outcomes & Impacts)
+   =====================================================================
+   New roles (Theme > Roles):  v2-data-header, v2-data-sticky-bar, v2-data-card, v2-data-card-image,
+                               v2-chart-scroll, v2-data-card-stacked
+   Reused from section 8:      v2-page, v2-page-label, v2-content-row, v2-equal-height
+
+   Colours are chosen in the designer. The colours below are only defaults for when a
+   Background / Border is left empty in the designer; the designer's value always wins.
+
+   SIDE EDGES: like the mockup, the header, intro row, filters and chart rows all sit
+   32px in from the page edge (16px on phones). */
+
+/* ----- full header: grey rounded box holding the navy strip and the illustration -----
+   header_card (role v2-data-header)
+     header_bar  (no role; Background = Navy in the designer; two columns: text | buttons)
+     column_panel_4 (existing role bg-image-ce: the wind turbine / capital stack picture) */
+.anvil-role-v2-data-header {
+  background: %color:Supporting Neutral 2%;
+  border-radius: 20px;
+  overflow: hidden;                 /* clips the navy strip to the rounded corners */
+  margin: 0 32px 24px;              /* no !important: designer Spacing can override */
+}
+
+/* text column and button column centred against each other */
+.anvil-role-v2-data-header .anvil-panel-row { align-items: center; }
+
+/* header buttons: 44px tall touch targets, icon and label start at the left */
+.anvil-role-v2-data-header .anvil-m3-button {
+  min-height: 44px;
+  justify-content: flex-start;      /* icon + label start at the left */
+}
+
+/* The shared theme makes ALL button text bold (section 1), so the Bold box can't switch it off.
+   In the header and the compact bar, buttons start at regular weight and the Bold box decides. */
+.anvil-role-v2-data-header .anvil-m3-button,
+.anvil-role-v2-data-sticky-bar .anvil-m3-button { font-weight: 400; }
+.anvil-role-v2-data-header .anvil-m3-button-text,
+.anvil-role-v2-data-sticky-bar .anvil-m3-button-text { font-weight: inherit; }
+
+@media (max-width: 800px) {
+  .anvil-role-v2-data-header { margin: 0 16px 16px; border-radius: 16px; }
+}
+
+/* ----- compact bar that appears once the navy strip scrolls out of view -----
+   A FlowPanel (role v2-data-sticky-bar) with the page title and the same three buttons.
+   It is fixed under the top bar; data_page.py sets its position and adds .is-shown. */
+.anvil-role-v2-data-sticky-bar {
+  position: fixed;
+  z-index: 998;                     /* under the top bar (1000) and footer (999) */
+  top: var(--data-bar-top, 64px);
+  left: var(--data-bar-left, 0px);
+  width: var(--data-bar-width, 100%);
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px 22px;
+  background: %color:Navy%;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(24, 44, 86, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-12px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
+}
+.anvil-role-v2-data-sticky-bar.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.anvil-role-v2-data-sticky-bar .anvil-m3-button { min-height: 38px; }
+
+@media (max-width: 800px) {
+  .anvil-role-v2-data-sticky-bar { padding: 6px 12px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anvil-role-v2-data-sticky-bar,
+  .anvil-role-v2-data-sticky-bar.is-shown { transition: none; }
+}
+
+/* in the designer the bar sits in the page normally so you can edit it */
+.designer .anvil-role-v2-data-sticky-bar {
+  position: static;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  margin: 0 32px 12px;
+  width: auto;
+}
+
+/* ----- chart card (also used for the "Add your project" card) -----
+   White, rounded, soft shadow, coloured top edge.
+   Edge colour: type it in the panel's Border box in the designer, e.g.  5px solid #F5AA1C
+   Only the top edge is drawn, whatever width the Border setting says (that is the one
+   !important here). Empty Border = teal edge. Background: set it in the designer. */
+.anvil-role-v2-data-card {
+  background: %color:White%;
+  border-style: solid;
+  border-color: %color:Teal%;
+  border-width: 5px 0 0 0 !important;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
+  padding: 20px 24px 18px;          /* no !important: designer Spacing can override any side */
+  box-sizing: border-box;
+  height: 100%;
+  isolation: isolate;               /* lets a picture sit behind the text but above the card colour */
+}
+
+/* charts can't push a column wider than its share.
+   A drawn chart is as wide as the window was when it drew. Without these rules that width
+   holds every box around it open, so when the window gets narrower the boxes can't shrink,
+   the chart measures its old width again, and the right side gets cut off. min-width: 0 lets
+   every box down to the chart shrink with the window; the chart then redraws to fit. */
+.anvil-role-v2-content-row .anvil-panel-col,
+.anvil-role-v2-data-card .anvil-panel-row,
+.anvil-role-v2-data-card .anvil-panel-col,
+.anvil-role-v2-data-card .col-padding,
+.anvil-role-v2-data-card .anvil-container { min-width: 0; }
+/* contain: inline-size = "don't let the drawn chart's width count when the page works out how
+   wide things should be". The chart then always takes the width it is given (and redraws to it),
+   so rows of two cards and the pies shrink smoothly with the window instead of being cut off. */
+.anvil-role-v2-data-card .js-plotly-plot {
+  width: 100% !important;
+  min-width: 0;
+  contain: inline-size;
+}
+.anvil-role-v2-data-card .plot-container,
+.anvil-role-v2-data-card .svg-container { max-width: 100% !important; }
+
+/* in rows with v2-equal-height the card stretches; its content stays packed at the top */
+.anvil-role-v2-equal-height .anvil-role-v2-data-card > * { flex: 0 0 auto; }
+
+@media (max-width: 800px) {
+  .anvil-role-v2-data-card { padding: 16px 16px 14px; }
+}
+
+/* ----- picture in a card (the Add your project card) -----
+   The picture is an ordinary Image in its own column on the right of the card. Give the IMAGE
+   the role v2-data-card-image. Set in the designer:
+     Source          which picture
+     Height          leave EMPTY (the picture never sets the card's height; the text does)
+     Margin left     a NEGATIVE number (e.g. -220) slides it left, behind the text
+     Margin top/right/bottom  -20 / -24 / -18 take it out to the card's edges
+   The CSS takes the picture out of the layout (so it can't stretch the card), lays it over
+   its column, behind the text, shows the whole picture pinned to the top-right corner,
+   and sets how strong it is (opacity). */
+
+/* the picture's column is as tall as the text beside it, and is the frame for the picture */
+.anvil-role-v2-data-card .anvil-panel-row:has(.anvil-role-v2-data-card-image) { align-items: stretch; }
+.anvil-role-v2-data-card .anvil-panel-col:has(> .col-padding > .anvil-role-v2-data-card-image) {
+  display: flex;
+  flex-direction: column;
+}
+.anvil-role-v2-data-card .col-padding:has(> .anvil-role-v2-data-card-image) {
+  flex: 1;
+  position: relative;
+}
+
+.anvil-role-v2-data-card-image {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto !important;          /* the designer margins stretch it to the card edges */
+  min-height: 0 !important;
+  z-index: -1;                      /* behind the text and button */
+}
+.anvil-role-v2-data-card-image img {
+  object-fit: contain !important;           /* whole picture, never cut off */
+  object-position: right top !important;    /* pinned to the top-right corner */
+  opacity: 0.8;                             /* 1 = full strength; lower if it fights the text */
+}
+
+/* phones: the picture column would drop under the text, so hide it */
+@media (max-width: 800px) {
+  .anvil-role-v2-data-card-image { display: none !important; }
+}
+
+/* ----- wide charts on phones: scroll sideways instead of squashing -----
+   Give a Plot the role v2-chart-scroll (e.g. the Sankey). Below 760px wide the chart keeps
+   a readable width of 720px and the reader swipes sideways; a small hint appears above it.
+   Wider screens are not affected. */
+@media (max-width: 760px) {
+  .anvil-role-v2-chart-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .anvil-role-v2-chart-scroll .js-plotly-plot { min-width: 720px; }
+  .anvil-role-v2-chart-scroll::before {
+    content: "Swipe sideways to see the whole chart \2192";
+    display: block;
+    font-size: 14px;
+    color: %color:Navy Lighter 1%;
+    margin-bottom: 6px;
+  }
+}
+
+/* ----- stack columns earlier on small laptops (same idea as v2-content-row on Overview) -----
+   Anvil's own "wrap on tablet" only stacks around 990px, but the sidebar takes ~260px, so
+   side-by-side columns get cramped well before that. Change the numbers to stack sooner/later. */
+
+/* header: heading and the three buttons stack (buttons go under the heading) */
+@media (max-width: 1100px) {
+  .anvil-role-v2-data-header .anvil-panel-col .anvil-panel-row { flex-wrap: wrap !important; }
+  .anvil-role-v2-data-header .anvil-panel-col .anvil-panel-col {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  /* stacked buttons don't stretch across the whole header */
+  .anvil-role-v2-data-header .anvil-m3-button { max-width: 320px; }
+}
+
+/* cards with text left / chart right: text goes on top, chart full width below.
+   (Not the Add your project card: its picture column stays beside the text.) */
+@media (max-width: 1300px) {
+  .anvil-role-v2-data-card:not(:has(.anvil-role-v2-data-card-image)) .anvil-panel-row:not(.anvil-role-v2-data-card .anvil-panel-col .anvil-panel-row) {
+    flex-wrap: wrap !important;
+  }
+  .anvil-role-v2-data-card:not(:has(.anvil-role-v2-data-card-image)) .anvil-panel-col:not(.anvil-role-v2-data-card .anvil-panel-col .anvil-panel-col) {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ----- stacked chart card: text on top, chart full width below, at every screen size -----
+   Used by the ChartCard component when its layout is "stacked" (it adds this role next to
+   v2-data-card), e.g. for cards that sit two to a row. Same rule as the 1300px one above. */
+.anvil-role-v2-data-card-stacked .anvil-panel-row:not(.anvil-role-v2-data-card-stacked .anvil-panel-col .anvil-panel-row) {
+  flex-wrap: wrap !important;
+}
+.anvil-role-v2-data-card-stacked .anvil-panel-col:not(.anvil-role-v2-data-card-stacked .anvil-panel-col .anvil-panel-col) {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}

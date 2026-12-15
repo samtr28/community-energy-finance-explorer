@@ -1,0 +1,185 @@
+---
+custom_component: true
+events:
+- default_event: true
+  description: The Download button was clicked
+  name: download_click
+- description: view_change
+  name: event
+  parameters:
+  - description: number of the view (0 = first) ·
+    name: index
+  - description: the button's text
+    name: label
+properties:
+- default_binding_prop: true
+  default_value: Chart title
+  description: The question heading at the top of the card
+  group: Text
+  important: true
+  name: title
+  priority: 100
+  type: string
+- default_value: ''
+  description: Description under the title.
+  group: Text
+  important: true
+  multiline: true
+  name: description
+  priority: 98
+  type: string
+- default_value: markdown
+  description: markdown = plain text with blank lines between paragraphs; restricted_html = text with <p>, <strong>
+  group: Text
+  important: false
+  name: description_format
+  options:
+  - markdown
+  - restricted_html
+  priority: 96
+  type: enum
+- default_value: 3
+  description: "\tLines shown before \"Read more\" (0 = always show all)"
+  group: Text
+  important: true
+  name: read_more_lines
+  priority: 94
+  type: number
+- default_value: ''
+  description: Which chart this card shows, e.g. sankey (names listed at the top of the page's code)
+  group: Chart
+  important: true
+  name: chart
+  priority: 92
+  type: string
+- default_value: 50vh
+  description: Chart height, e.g. 55vh or 500px
+  group: Chart
+  important: true
+  name: plot_height
+  priority: 90
+  type: string
+- default_value: side
+  description: side = text left, chart right; stacked = text on top, chart below
+  group: Chart
+  important: true
+  name: layout
+  options:
+  - side
+  - stacked
+  priority: 88
+  type: enum
+- default_value: true
+  description: Show the Download button
+  group: Chart
+  important: true
+  name: show_download
+  priority: 86
+  type: boolean
+- default_value: ''
+  description: View button labels, separated by commas, e.g. By Project Count, By Dollar Amount. Empty = no buttons
+  group: Chart
+  important: true
+  name: views
+  priority: 84
+  type: string
+- default_value: 33
+  description: 'Side layout: width of the text column in % (e.g. 33)'
+  group: Chart
+  important: false
+  name: text_width
+  priority: 83
+  type: number
+- default_value: ''
+  description: "\tOptional small note "
+  group: Note
+  important: true
+  multiline: true
+  name: note
+  priority: 82
+  type: string
+- default_value: 0
+  description: Lines of the note shown before "Read more" (0 = show all)
+  group: Note
+  important: true
+  name: note_lines
+  type: number
+- default_value: '#002754'
+  description: 'Colour of the top edge '
+  group: Colours
+  important: true
+  name: edge_colour
+  priority: 78
+  type: color
+- default_value: ''
+  description: Card background (empty = white)
+  group: Colours
+  important: false
+  name: card_background
+  priority: 76
+  type: color
+- default_value: ''
+  description: Heading colour (empty = as designed in ChartCard)
+  group: Colours
+  important: false
+  name: title_colour
+  priority: 74
+  type: color
+- default_value: ''
+  description: Description text colour (empty = as designed)
+  group: Colours
+  important: false
+  name: text_colour
+  priority: 72
+  type: color
+- default_value: ''
+  description: Note text colour (empty = as designed)
+  group: Colours
+  important: false
+  name: note_colour
+  priority: 70
+  type: color
+- default_value: ''
+  description: Read more link colour (empty = as designed)
+  group: Colours
+  important: false
+  name: link_colour
+  priority: 68
+  type: color
+- default_value: ''
+  description: Note box colour (empty = as designed
+  group: Colours
+  important: false
+  name: note_background
+  priority: 66
+  type: color
+- default_value: ''
+  description: "\tDownload button text and icon colour (empty = as designed)"
+  important: false
+  name: download_colour
+  priority: 64
+  type: color
+- default_value: ''
+  description: Colour of the selected view button (empty = Navy)
+  group: Colours
+  important: false
+  name: view_colour
+  priority: 62
+  type: color
+---
+<anvil-form container="ColumnPanel" prop:role="v2-data-card" prop:col_spacing="large" prop:wrap_on="tablet" prop:spacing='{"margin":["0",null,"0",null],"padding":[null,null,null,null]}' prop:col_widths='"{\"DNGBHQ\":15,\"MVEMPN\":45}"'>
+  <anvil-component type="m3._Components.Heading" name="title_heading" prop:scale="large" prop:text_color="theme:Navy" prop:spacing='{"margin":[null,null,"10",null]}' prop:bold="true" container:grid_position="CJOTBL,DNGBHQ OTULCM,DSASKD" container:full_width_row="true"></anvil-component>
+  <anvil-component type="RichText" name="description_text" prop:spacing='{"margin":["0",null,"",null],"padding":[null,null,null,null]}' container:grid_position="CJOTBL,DNGBHQ CQEIZF,SZVCEM" container:full_width_row="true"></anvil-component>
+  <anvil-component type="m3._Components.Link" name="more_link" prop:text="Read more" prop:bold="true" prop:icon="mi:expand_circle_down" prop:text_color="theme:Green" container:grid_position="CJOTBL,DNGBHQ GAGSCJ,OYRJFK" container:full_width_row="true"></anvil-component>
+  <anvil-component type="m3._Components.Card" name="note_box" prop:appearance="filled" prop:background_color="theme:Supporting Neutral 2" prop:spacing='{"margin":["16",null,null,null]}' container:grid_position="CJOTBL,DNGBHQ QAEKOW,QVZCJZ" container:full_width_row="true">
+    <anvil-component type="m3._Components.Card.CardContentContainer" name="card_content_container" prop:margin='["12","16","12","16"]' container:slot="card-content-slot">
+      <anvil-component type="RichText" name="note_text" prop:spacing='{"margin":["0",null,"0",null]}' prop:font_size="14" prop:foreground="theme:Navy Lighter 1" container:slot="card-content-container-slot"></anvil-component>
+      <anvil-component type="m3._Components.Link" name="note_more_link" prop:text="Read more" prop:bold="true" prop:icon="mi:expand_circle_down" prop:text_color="theme:Navy Lighter 2" prop:font_size="14" prop:spacing='{"margin":["4",null,null,null]}' container:slot="card-content-container-slot"></anvil-component>
+    </anvil-component>
+  </anvil-component>
+  <anvil-component type="FlowPanel" name="views_panel" prop:gap="small" prop:vertical_align="middle" prop:spacing='{"margin":["0",null,"8",null]}' prop:visible="false" prop:align="right" container:grid_position="CJOTBL,MVEMPN UHUWAA,HCMFJF"></anvil-component>
+  <anvil-component type="ColumnPanel" name="chart_wrap" prop:role="v2-chart-scroll" prop:spacing='{"margin":["0",null,"0",null]}' container:grid_position="CJOTBL,MVEMPN TQXRAO,VXIBNW">
+    <anvil-component type="Plot" name="plot" prop:height="clamp(360px, 24vw, 520px" container:grid_position="IZZMNY,STGUJQ" container:full_width_row="true"></anvil-component>
+  </anvil-component>
+  <anvil-component type="m3._Components.Button" name="download_btn" prop:bold="true" prop:align="right" prop:icon="mi:download_for_offline" prop:underline="true" prop:icon_size="20" prop:icon_align="left" prop:text_color="theme:Blue" prop:icon_color="theme:Blue" prop:appearance="text" prop:font_size="16" prop:spacing='{"padding":[null,"24",null,"16"],"margin":["0","0","0","0"]}' prop:text="Download" on:click="self.download_btn_click" container:grid_position="CJOTBL,MVEMPN HMNWJW,UXLQVX" container:full_width_row="true"></anvil-component>
+</anvil-form>
