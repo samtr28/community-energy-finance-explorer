@@ -27,14 +27,16 @@ class DataPageBar(DataPageBarTemplate):
     self.sticky_bar.set_event_handler('x-terms-click', self.terms_btn_click)
 
   Properties: title, show_pilot, bar_colour, title_colour,
-              filters_colour, filters_text_colour
+              filters_colour, filters_text_colour,
+              filters_circle, how_circle, pilot_circle, terms_circle (colour behind each icon)
   """
 
   def __init__(self, **properties):
     self._title = 'Page title'
     self._show_pilot = True
     self._colours = {'bar_colour': '', 'title_colour': '',
-                     'filters_colour': '', 'filters_text_colour': ''}
+                     'filters_colour': '', 'filters_text_colour': '',
+                     'filters_circle': '', 'how_circle': '', 'pilot_circle': '', 'terms_circle': ''}
     self._filters = None
     self._ready = False
     self._scroll_js = None
@@ -79,11 +81,27 @@ class DataPageBar(DataPageBarTemplate):
   title_colour        = _colour_prop('title_colour')
   filters_colour      = _colour_prop('filters_colour')
   filters_text_colour = _colour_prop('filters_text_colour')
+  filters_circle      = _colour_prop('filters_circle')
+  how_circle          = _colour_prop('how_circle')
+  pilot_circle        = _colour_prop('pilot_circle')
+  terms_circle        = _colour_prop('terms_circle')
   del _colour_prop
 
   def _update(self):
     if not self._ready:
       return
+    # circle behind each icon: the *_circle properties (the icon colour stays the designer's)
+    for btn, prop in ((self.filters_btn, 'filters_circle'), (self.how_btn, 'how_circle'),
+                      (self.pilot_btn, 'pilot_circle'), (self.terms_btn, 'terms_circle')):
+      try:
+        dot = _css_colour(self._colours.get(prop))
+        style = get_dom_node(btn).style
+        if dot:
+          style.setProperty('--bar-dot', dot)
+        else:
+          style.removeProperty('--bar-dot')
+      except Exception:
+        pass
     self.title_heading.text = self._title
     self.pilot_btn.visible = self._show_pilot
     if self._colours['bar_colour']:
@@ -156,3 +174,15 @@ class DataPageBar(DataPageBarTemplate):
 
   def terms_btn_click(self, **event_args):
     self.raise_event('x-terms-click')
+
+
+def _css_colour(value):
+  """'theme:Yellow' -> the theme's hex value; '#F3AF2F' stays as it is."""
+  if not value:
+    return ''
+  if str(value).startswith('theme:'):
+    try:
+      return anvil.app.theme_colors[value[6:]]
+    except Exception:
+      return ''
+  return value

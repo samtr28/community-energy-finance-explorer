@@ -45,14 +45,35 @@ properties:
   name: filters_text_colour
   priority: 40
   type: color
+- default_value: ''
+  group: Icon Circles
+  important: true
+  name: filters_circle
+  priority: 34
+  type: color
+- default_value: ''
+  group: Icon Circles
+  important: true
+  name: how_circle
+  type: color
+- default_value: ''
+  group: Icon Circles
+  important: true
+  name: pilot_circle
+  type: color
+- default_value: ''
+  group: Icon Circles
+  important: true
+  name: terms_circle
+  type: color
 ---
 <anvil-form container="ColumnPanel" prop:wrap_on="tablet" prop:spacing='{"margin":["0",null,"0",null]}' prop:col_spacing="none" prop:background="theme:Navy">
-  <anvil-component type="FlowPanel" name="bar_flow" container:grid_position="LDXLLS,SGYTPZ" container:full_width_row="true">
-    <anvil-component type="m3._Components.Heading" name="title_heading" prop:scale="large" prop:style="title" prop:text_color="theme:White" container:expand="true"></anvil-component>
+  <anvil-component type="FlowPanel" name="bar_flow" prop:spacing='{"margin":["0",null,"0",null]}' container:grid_position="LDXLLS,SGYTPZ" container:full_width_row="true">
+    <anvil-component type="m3._Components.Heading" name="title_heading" prop:scale="medium" prop:style="title" prop:text_color="theme:White" container:expand="true"></anvil-component>
     <anvil-component type="Spacer" name="motif" prop:height='"10"'></anvil-component>
-    <anvil-component type="m3._Components.Button" name="filters_btn" prop:text="Filters" prop:icon="mi:tune" prop:text_color="theme:Navy" prop:icon_color="theme:Navy" prop:background_color="theme:Teal Lightest 2" prop:border="" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0",null,"0",null]}' on:click="self.filters_btn_click"></anvil-component>
-    <anvil-component type="m3._Components.Button" name="how_btn" prop:bold="true" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:help_outline" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Yellow" prop:icon_color="theme:Yellow" prop:border="" prop:font_size="null" prop:spacing='{"margin":["0","0","0","0"],"padding":[null,"12",null,"12"]}' prop:text="How to use this page"></anvil-component>
-    <anvil-component type="m3._Components.Button" name="pilot_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Orange Lightest 2" prop:icon="mi:error" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Orange Dark Text" prop:icon_color="theme:Orange Middle" prop:border="" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Pilot dataset notice" on:click="self.pilot_btn_click"></anvil-component>
-    <anvil-component type="m3._Components.Button" name="terms_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:sort_by_alpha" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Blue Lightest 2" prop:icon_color="theme:Blue Lightest 1" prop:border="" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Key terms" on:click="self.terms_btn_click"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="filters_btn" prop:text="Filters" prop:icon="mi:tune" prop:text_color="theme:Supporting Neutral 2" prop:icon_color="theme:Yellow Rich Text" prop:background_color="theme:Navy" prop:border="1.5px solid #F3F5F7" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0",null,"0",null]}' prop:icon_size="null" on:click="self.filters_btn_click"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="how_btn" prop:bold="true" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:help_outline" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Supporting Neutral 2" prop:icon_color="theme:Green Dark Text" prop:border="1.5px solid #F3F5F7" prop:font_size="null" prop:spacing='{"margin":["0","0","0","0"],"padding":[null,"12",null,"12"]}' prop:text="How to use this page"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="pilot_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:error" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Supporting Neutral 2" prop:icon_color="theme:Orange Rich Text" prop:border="1.5px solid #F3F5F7" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Pilot dataset notice" on:click="self.pilot_btn_click"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="terms_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:sort_by_alpha" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:White" prop:icon_color="theme:Blue Dark" prop:border="1.5px solid #F3F5F7" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Key terms" on:click="self.terms_btn_click"></anvil-component>
   </anvil-component>
 </anvil-form>
