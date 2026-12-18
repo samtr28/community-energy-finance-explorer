@@ -1,0 +1,58 @@
+---
+custom_component: true
+properties:
+- default_binding_prop: true
+  default_value: Page Name
+  group: Bar
+  important: true
+  name: title
+  priority: 100
+  type: string
+- default_value: true
+  description: "\tShow the capsule motif"
+  group: Bar
+  important: true
+  name: show_motif
+  priority: 90
+  type: boolean
+- default_value: true
+  description: Show the Pilot notice button
+  group: bar
+  important: true
+  name: show_pilot
+  priority: 80
+  type: boolean
+- default_value: ''
+  group: bar
+  important: true
+  name: bar_colour
+  priority: 70
+  type: color
+- default_value: ''
+  group: bar
+  important: true
+  name: title_colour
+  type: color
+- default_value: ''
+  group: bar
+  important: true
+  name: filters_colour
+  priority: 50
+  type: color
+- default_value: ''
+  group: Bar
+  important: true
+  name: filters_text_colour
+  priority: 40
+  type: color
+---
+<anvil-form container="ColumnPanel" prop:wrap_on="tablet" prop:spacing='{"margin":["0",null,"0",null]}' prop:col_spacing="none" prop:background="theme:Navy">
+  <anvil-component type="FlowPanel" name="bar_flow" container:grid_position="LDXLLS,SGYTPZ" container:full_width_row="true">
+    <anvil-component type="m3._Components.Heading" name="title_heading" prop:scale="large" prop:style="title" prop:text_color="theme:White" container:expand="true"></anvil-component>
+    <anvil-component type="Spacer" name="motif" prop:height='"10"'></anvil-component>
+    <anvil-component type="m3._Components.Button" name="filters_btn" prop:text="Filters" prop:icon="mi:tune" prop:text_color="theme:Navy" prop:icon_color="theme:Navy" prop:background_color="theme:Teal Lightest 2" prop:border="" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0",null,"0",null]}' on:click="self.filters_btn_click"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="how_btn" prop:bold="true" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:help_outline" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Yellow" prop:icon_color="theme:Yellow" prop:border="" prop:font_size="null" prop:spacing='{"margin":["0","0","0","0"],"padding":[null,"12",null,"12"]}' prop:text="How to use this page"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="pilot_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Orange Lightest 2" prop:icon="mi:error" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Orange Dark Text" prop:icon_color="theme:Orange Middle" prop:border="" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Pilot dataset notice" on:click="self.pilot_btn_click"></anvil-component>
+    <anvil-component type="m3._Components.Button" name="terms_btn" prop:bold="false" prop:align="full" prop:background_color="theme:Navy" prop:icon="mi:sort_by_alpha" prop:icon_size="null" prop:icon_align="left" prop:text_color="theme:Blue Lightest 2" prop:icon_color="theme:Blue Lightest 1" prop:border="" prop:font_size="14" prop:spacing='{"padding":[null,"12",null,"12"],"margin":["0","0","0","0"]}' prop:text="Key terms" on:click="self.terms_btn_click"></anvil-component>
+  </anvil-component>
+</anvil-form>

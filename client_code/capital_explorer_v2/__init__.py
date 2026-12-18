@@ -5,7 +5,6 @@ import anvil.server
 from anvil.js import window
 from ..chart_export import download_chart
 from ..InfoPopupCE import InfoPopupCE
-from ..filter_bar import build_filter_bar
 from ..data_page import DataPageChrome, strip_title, draw_dot_grid
 from ..ChartCard import ChartCard
 
@@ -39,8 +38,8 @@ class capital_explorer_v2(capital_explorer_v2Template):
     self._titles = {}          # chart key -> Plotly title, used for downloads
     self._dots_drawn = False
 
-    self.filters = build_filter_bar(
-      self.filter_bar,
+    # FilterBar component (designer name: filter_bar); same filters, new look
+    self.filters = self.filter_bar.setup(
       on_apply=self.apply_filters,
       defaults={'project_scale': [
         "Micro (< $100K)", "Small ($100K-$1M)", "Medium ($1M-$5M)",
@@ -49,6 +48,11 @@ class capital_explorer_v2(capital_explorer_v2Template):
     )
 
     self.chrome = DataPageChrome(self.header_card, self.header_bar, self.sticky_bar)
+    # DataPageBar component (designer name: sticky_bar): Filters · N + the info buttons
+    self.sticky_bar.connect(self.filter_bar)
+    self.sticky_bar.set_event_handler('x-how-click',   self.info_btn_click)
+    self.sticky_bar.set_event_handler('x-pilot-click', self.pilot_btn_click)
+    self.sticky_bar.set_event_handler('x-terms-click', self.terms_btn_click)
     self._cards = self._find_cards()
 
     # Read more and Download for every card are wired here, nothing to set in the designer

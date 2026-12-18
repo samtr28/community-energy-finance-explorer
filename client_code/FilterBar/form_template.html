@@ -1,0 +1,63 @@
+---
+custom_component: true
+properties:
+- default_binding_prop: true
+  default_value: ''
+  description: "\tBackground of the filter strip"
+  group: Colours
+  important: true
+  name: strip_colour
+  priority: 70
+  type: color
+- default_value: ''
+  description: Filter label text
+  group: Colours
+  important: true
+  name: label_colour
+  priority: 60
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: underline_colour
+  priority: 50
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: dot_colour
+  priority: 40
+  type: color
+- default_value: ''
+  description: Selected chips
+  group: Colours
+  important: true
+  name: chip_colour
+  priority: 20
+  type: color
+- default_value: ''
+  description: chip_text_colour
+  group: Colours
+  important: true
+  name: chip_text_colour
+  priority: 10
+  type: color
+- default_value: ''
+  important: true
+  name: chip_border_colour
+  type: color
+---
+<anvil-form container="ColumnPanel" prop:wrap_on="tablet" prop:col_spacing="medium" prop:spacing='{"margin":["0",null,"0",null]}'>
+  <anvil-component type="m3._Components.Button" name="toggle_btn" prop:icon="mi:tune" prop:appearance="outlined" prop:text_color="theme:Navy" prop:spacing='{"margin":["0",null,"0",null]}' on:click="self.toggle_btn_click" container:grid_position="ZJSTYJ,QXDKFO" container:full_width_row="true"></anvil-component>
+  <anvil-component type="FlowPanel" name="strip" prop:role="v2-filter-bar" prop:gap="tiny" prop:vertical_align="middle" prop:spacing='{"margin":["0",null,"0",null]}' container:grid_position="XVWKRO,LELNDG" container:full_width_row="true">
+    <anvil-component type="m3._Components.Text" name="filter_symbol" prop:icon="mi:tune" prop:text_color="theme:Navy"></anvil-component>
+  </anvil-component>
+  <anvil-component type="FlowPanel" name="selected_row" prop:role="v2-filter-selected" prop:spacing='{"margin":["8",null,"0",null]}' prop:vertical_align="middle" prop:gap="small" container:grid_position="TEDDEA,JFFEWN" container:full_width_row="true">
+    <anvil-component type="m3._Components.Text" name="selected_label" prop:text="Active filters" prop:scale="small" prop:bold="true" prop:text_color="theme:Navy Lighter 1"></anvil-component>
+    <anvil-component type="m3._Components.Link" name="clear_link" prop:text="Clear all" prop:bold="true" prop:text_color="theme:Navy Lighter 2" on:click="self.clear_link_click"></anvil-component>
+  </anvil-component>
+  <anvil-component type="FlowPanel" name="count_row" prop:spacing='{"margin":["8",null,"0",null]}' prop:vertical_align="middle" container:grid_position="ZKBVJZ,GQEABB" container:full_width_row="true">
+    <anvil-component type="m3._Components.Text" name="count_text" prop:scale="small" prop:text_color="theme:Navy Lighter 1" prop:spacing='{"margin":["0",null,null,null]}'></anvil-component>
+    <anvil-component type="m3._Components.Text" name="note_text" prop:icon="mi:info" prop:italic="true" prop:scale="small" prop:style="body" prop:text_color="theme:Navy Lighter 1" prop:spacing='{"margin":["0",null,null,null]}'></anvil-component>
+  </anvil-component>
+</anvil-form>
