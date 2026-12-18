@@ -340,7 +340,7 @@ html {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px var(--header-right) 20px 12px;
+  padding: 10px var(--header-right) 10px 12px;   /* was 20px top and bottom */
   line-height: 40px;
   font-size: 20px;
   background-color: %color:Navy%;
@@ -403,7 +403,7 @@ html {
 .app-bar-nav > .anvil-container {
   margin: 0;
   padding: 0;
-  min-height: 56px;
+  min-height: 48px;
 }
 
 .anvil-highlight .app-bar-nav > .anvil-container:not(.has-components):not(a) {
@@ -485,7 +485,7 @@ html {
 
 body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-large,
 body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
-  font-size: 32px;
+  font-size: 28px;                  /* was 32px */
   line-height: 1.15;
   margin: 0;
 }
@@ -506,7 +506,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 
 /* Logo size: the Image component's box sets the height; the picture fits inside it */
 .app-bar > .app-bar-nav > .anvil-component {
-  height: 53px !important;
+  height: 44px !important;          /* was 53px */
   width: auto !important;
   margin: 0 !important;
   padding: 0;
@@ -524,11 +524,11 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 /* iPad sideways and small laptops: smaller pill under the title, smaller logo */
 @media (max-width: 1199px) {
   .app-bar {
-    padding: 12px var(--header-right) 12px 12px;
+    padding: 8px var(--header-right) 8px 12px;     /* was 12px */
   }
   body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-large,
   body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
-    font-size: 26px;
+    font-size: 24px;                /* was 26px */
   }
   /* the pill's outer box goes on its own line */
   .app-bar > .title :has(> .anvil-role-beta-pill) {
@@ -550,7 +550,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
     font-size: 14px !important;
   }
   .app-bar > .app-bar-nav > .anvil-component {
-    height: 40px !important;
+    height: 36px !important;        /* was 40px */
   }
 }
 
@@ -2344,7 +2344,7 @@ div.plot-container.plotly svg.main-svg {
   width: var(--data-bar-width, 100%);
   box-sizing: border-box;
   margin-top: 8px;
-  padding: 4px 18px;                /* slim strip */
+  padding: 8px 14px;                /* slim strip */
   background: %color:Navy%;
   border-radius: 12px;
   box-shadow: none;                 /* flat: reads as a strip, not a second header */
@@ -2771,6 +2771,43 @@ html body .fb-narrow button.fb-filter.fb-filter[data-count] {
 
 /* a small gap between the top bar and this bar */
 .anvil-role-v2-data-sticky-bar { margin-top: 8px !important; }
+
+/* ---- bar width and button layout on computers and tablets ----
+   Big screens (1300px+): the bar is as wide as its buttons, at the header's right edge.
+   Smaller screens (761-1299px): the bar spans the header; How to use, Pilot notice and Key terms
+   show their icon circle only (set a Tooltip on each button in the designer), Filters keeps its label.
+   Phones (760px and under): bottom tabs (further down). */
+@media (min-width: 761px) {
+  .anvil-role-v2-data-sticky-bar .flow-panel-gutter {
+    justify-content: flex-end !important;
+  }
+}
+@media (min-width: 761px) {
+  /* as wide as its buttons (never wider than the header, so never off the screen);
+     its right edge sits on the header's right edge */
+  .anvil-role-v2-data-sticky-bar {
+    width: max-content !important;
+    max-width: var(--data-bar-width, 100%);
+    left: calc(var(--data-bar-left, 0px) + var(--data-bar-width, 100%)) !important;
+    transform: translate(-100%, -12px);
+  }
+  .anvil-role-v2-data-sticky-bar.is-shown { transform: translate(-100%, 0); }
+}
+@media (min-width: 761px) and (max-width: 1299px) {
+  .anvil-role-v2-data-sticky-bar .v2-bar-how .anvil-m3-button-text,
+  .anvil-role-v2-data-sticky-bar .v2-bar-pilot .anvil-m3-button-text,
+  .anvil-role-v2-data-sticky-bar .v2-bar-terms .anvil-m3-button-text {
+    display: none !important;
+  }
+  .anvil-role-v2-data-sticky-bar .v2-bar-how .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .v2-bar-pilot .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .v2-bar-terms .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-how,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-pilot,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-terms {
+    padding: 0 3px !important;      /* just the circle inside the outline */
+  }
+}
 
 /* ---- the filters as a panel under the bar (Filters · N) ---- */
 .fb-floating {

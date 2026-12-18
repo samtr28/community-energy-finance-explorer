@@ -16,7 +16,7 @@ class DataPageBar(DataPageBarTemplate):
   scrolls away (DataPageChrome in data_page.py shows it and lines it up); on phones
   the CSS turns it into a bottom tab bar.
 
-  Holds: the page title, "Filters · N" (opens the page's FilterBar
+  Holds: "Filters · N" (opens the page's FilterBar
   as a panel), How to use, Pilot notice, Key terms.
 
   On a page:
@@ -45,12 +45,10 @@ class DataPageBar(DataPageBarTemplate):
 
     self.role = 'v2-data-sticky-bar'          # the existing sticky-bar CSS (section 9)
     try:
-      get_dom_node(self.title_heading).classList.add('v2-bar-title')
       for btn, cls in ((self.filters_btn, 'v2-bar-filters'), (self.how_btn, 'v2-bar-how'),
                        (self.pilot_btn, 'v2-bar-pilot'), (self.terms_btn, 'v2-bar-terms')):
         get_dom_node(btn).classList.add('v2-bar-btn', cls)
-      # everything after the title is pushed to the right
-      get_dom_node(self.title_heading).closest('.flow-panel-item').classList.add('v2-bar-push')
+
     except Exception as e:
       print(f"DataPageBar setup skipped: {e}")
     self.filters_btn.visible = False           # until a FilterBar is connected
@@ -102,12 +100,15 @@ class DataPageBar(DataPageBarTemplate):
           style.removeProperty('--bar-dot')
       except Exception:
         pass
-    self.title_heading.text = self._title
+    heading = getattr(self, 'title_heading', None)     # optional: the bar works without it
+    if heading is not None:
+      heading.text = self._title
     self.pilot_btn.visible = self._show_pilot
     if self._colours['bar_colour']:
       self.background = self._colours['bar_colour']
     if self._colours['title_colour']:
-      self.title_heading.text_color = self._colours['title_colour']
+      if heading is not None:
+        heading.text_color = self._colours['title_colour']
     if self._colours['filters_colour']:
       self.filters_btn.background_color = self._colours['filters_colour']
     if self._colours['filters_text_colour']:

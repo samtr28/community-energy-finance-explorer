@@ -212,10 +212,14 @@ class FilterBar(FilterBarTemplate):
       return
     try:
       r = self._anchor.getBoundingClientRect()
-      style = get_dom_node(self).style
+      node = get_dom_node(self)
+      style = node.style
+      # width and left edge: where the filters sit on the page (the bar is narrower)
+      holder = node.parentElement
+      h = holder.getBoundingClientRect() if holder is not None else r
       style.setProperty('--fb-float-top', f"{r.bottom + 8}px")
-      style.setProperty('--fb-float-left', f"{r.left}px")
-      style.setProperty('--fb-float-width', f"{r.width}px")
+      style.setProperty('--fb-float-left', f"{h.left}px")
+      style.setProperty('--fb-float-width', f"{h.width}px")
       style.setProperty('--fb-float-bottom', f"{window.innerHeight - r.top}px")
     except Exception as e:
       print(f"FilterBar panel position skipped: {e}")
