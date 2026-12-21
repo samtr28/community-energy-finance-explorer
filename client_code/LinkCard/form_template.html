@@ -1,0 +1,73 @@
+---
+custom_component: true
+events:
+- default_event: true
+  name: click
+properties:
+- default_binding_prop: true
+  default_value: ''
+  group: Content
+  important: true
+  name: title
+  type: string
+- default_value: ''
+  group: Content
+  important: true
+  name: description
+  type: string
+- default_value: mi:arrow_forward
+  group: Content
+  important: true
+  name: icon
+  type: string
+- default_value: ''
+  group: Content
+  important: true
+  name: url
+  type: string
+- default_value: false
+  group: Layout
+  important: true
+  name: fill_height
+  type: boolean
+- default_value: ''
+  group: Colours
+  important: true
+  name: card_background
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: edge_colour
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: title_colour
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: icon_colour
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: circle_colour
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: text_colour
+  type: color
+- default_value: ''
+  group: Colours
+  important: true
+  name: arrow_colour
+  type: color
+---
+<anvil-form container="ColumnPanel">
+  <anvil-component type="m3._Components.Link" name="title_link" prop:text="Link Title" prop:icon="mi:arrow_forward" prop:bold="true" prop:underline="false" prop:text_color="theme:Navy" container:grid_position="RQLCTD,GFFCCT" container:full_width_row="true"></anvil-component>
+  <anvil-component type="m3._Components.Text" name="description_text" prop:scale="small" prop:text_color="theme:Navy Dark" prop:text="Description
+" container:grid_position="XAERMB,RZTXRA" container:full_width_row="true"></anvil-component>
+</anvil-form>

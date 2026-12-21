@@ -68,7 +68,7 @@ body .anvil-m3-text-body.anvil-m3-text-medium { font-size: 16px; line-height: 1.
 
 body .anvil-m3-text-body.anvil-m3-text-small  { font-size: 14px; line-height: 1.45; }  /* notes, captions (smallest text in the app) */
 
-/* Labels and buttons: Arial, bold */
+/* Labels: Arial, bold */
 body .anvil-m3-text-label { font-weight: 700; }
 
 body .anvil-m3-text-label.anvil-m3-text-large  { font-size: 17px; line-height: 1.4; }
@@ -77,7 +77,7 @@ body .anvil-m3-text-label.anvil-m3-text-medium { font-size: 16px; line-height: 1
 
 body .anvil-m3-text-label.anvil-m3-text-small  { font-size: 16px; line-height: 1.3; }
 
-body .anvil-m3-button-text { font-weight: 700; }
+/* Buttons: bold only where the Bold box is ticked in the designer */
 
 /* Larger intro paragraph for RichText components */
 .anvil-role-lead { font-size: 18px; line-height: 1.55; }
@@ -1947,7 +1947,7 @@ div.plot-container.plotly svg.main-svg {
   font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: %color:Teal% !important;
+  color: %color:Teal%;      /* default; the Text's Text color in the designer wins */
 }
 
 /* heading: slightly wider than the first two number cards */
@@ -2325,12 +2325,6 @@ div.plot-container.plotly svg.main-svg {
   justify-content: flex-start;      /* icon + label start at the left */
 }
 
-/* The shared theme makes ALL button text bold (section 1), so the Bold box can't switch it off.
-   In the header and the compact bar, buttons start at regular weight and the Bold box decides. */
-.anvil-role-v2-data-header .anvil-m3-button,
-.anvil-role-v2-data-sticky-bar .anvil-m3-button { font-weight: 400; }
-.anvil-role-v2-data-header .anvil-m3-button-text,
-.anvil-role-v2-data-sticky-bar .anvil-m3-button-text { font-weight: inherit; }
 
 @media (max-width: 800px) {
   .anvil-role-v2-data-header { margin: 0 16px 16px; border-radius: 16px; }
@@ -2899,4 +2893,51 @@ html body .fb-floating button.fb-filter.fb-filter[data-count] {
     max-height: 70vh;
     border-radius: 18px 18px 0 0;
   }
+}
+
+/* ==========================================================================
+   12. LINKCARD COMPONENT
+   ==========================================================================
+   The LinkCard custom component uses the link-card rules above (role v2-link-card,
+   section 8) and adds the class v2-lc in its code. Colours come from the card's
+   properties (set in the designer) through these variables:
+     --lc-circle   circle behind the icon   (empty = white with a thin outline)
+     --lc-arrow    round arrow              (empty = the title colour)
+     --lc-edge     coloured top edge        (empty = no edge, no shadow)
+   No new roles. */
+
+/* coloured circle behind the icon (like the page bar's buttons) */
+.anvil-role-v2-link-card.v2-lc .anvil-m3-link :is(i, svg, .anvil-m3-link-icon):not(:is(i, svg, .anvil-m3-link-icon) *) {
+  background: var(--lc-circle, %color:White%);
+}
+.anvil-role-v2-link-card.v2-lc[style*="--lc-circle"] .anvil-m3-link :is(i, svg, .anvil-m3-link-icon):not(:is(i, svg, .anvil-m3-link-icon) *) {
+  border-color: transparent;
+}
+
+/* round arrow: its own colour when set, otherwise the title colour */
+.anvil-role-v2-link-card.v2-lc .anvil-m3-link::after {
+  background: var(--lc-arrow, currentColor);
+}
+/* links that open a web page in a new tab get a diagonal arrow */
+.anvil-role-v2-link-card.v2-lc.is-external .anvil-m3-link::after {
+  content: "\2197";
+}
+
+/* with an edge colour: the chart cards' look (coloured top edge, soft shadow, no outline) */
+.anvil-role-v2-link-card.v2-lc.has-edge {
+  border: none;
+  border-top: 5px solid var(--lc-edge);
+  box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
+}
+.anvil-role-v2-link-card.v2-lc.has-edge:hover {
+  filter: none;
+  box-shadow: 0 6px 22px rgba(24, 44, 86, 0.18);
+}
+
+/* a little lift on hover for every link card made with the component */
+.anvil-role-v2-link-card.v2-lc { transition: box-shadow .15s ease, transform .15s ease; }
+.anvil-role-v2-link-card.v2-lc:hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .anvil-role-v2-link-card.v2-lc,
+  .anvil-role-v2-link-card.v2-lc:hover { transition: none; transform: none; }
 }
