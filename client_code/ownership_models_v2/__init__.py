@@ -64,6 +64,7 @@ class ownership_models_v2(ownership_models_v2Template):
     self._titles = {}          # chart key -> Plotly title, used for downloads
     self._project_note = ''    # 'Based on 42 of 86 projects ...', used for downloads
     self._figs = {}            # chart key -> figure, used for downloads
+    self._fit_heights = {}     # chart key -> height the chart asked for (layout.meta)
     self._dots_drawn = False
 
     # FilterBar component (designer name: filter_bar); same filters, new look
@@ -181,6 +182,12 @@ class ownership_models_v2(ownership_models_v2Template):
         except Exception:
           self._titles[key] = ''
       self._figs[key] = fig
+      # charts that need a set height (heatmaps, donut grid, stake bars) say so in
+      # layout.meta['height_px']: the card and the download follow it
+      h = _meta_height(fig)
+      if h:
+        card.plot_height = f'{h}px'
+        self._fit_heights[key] = h
       card.figure = fig            # the card keeps the view the reader picked
 
     self._draw_add_card(all_charts.get('total_projects'))
@@ -238,7 +245,7 @@ class ownership_models_v2(ownership_models_v2Template):
       page_name=PAGE_NAME,
       # charts with nothing above the plot: almost no top margin once the title is gone
       top_margin=SMALL_TOP_MARGIN if chart_key in TIGHTEN_TOP | {'ownership_treemap'} else None,
-      export_height=EXPORT_HEIGHTS.get(chart_key),
+      export_height=self._fit_heights.get(chart_key) or EXPORT_HEIGHTS.get(chart_key),
       currency=chart_key in MONEY_CHARTS,
       footnote=self._treemap_note(card) if chart_key == 'ownership_treemap' else None,
     )
@@ -287,3 +294,15 @@ class ownership_models_v2(ownership_models_v2Template):
     if total and not charts.get('anon_excluded'):
       return f'Based on {n} of {total} projects in the pilot dataset'
     return f'Based on {n} {noun} in the pilot dataset'
+
+
+def _meta_height(fig):
+  """The height (px) a server chart asked for in layout.meta['height_px'], or None."""
+  try:
+    meta = fig.layout.meta
+    if meta is None:
+      return None
+    h = meta['height_px'] if isinstance(meta, dict) else getattr(meta, 'height_px', None)
+    return int(h) if h else None
+  except Exception:
+    return None

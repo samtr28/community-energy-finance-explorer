@@ -2570,8 +2570,8 @@ html body button.fb-filter.fb-filter {
   color: var(--fb-label, #2B3A5C) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  letter-spacing: 0;               /* normal capitals, no extra spacing: ~30% narrower */
+  text-transform: none;
   line-height: 1.2;
 }
 html body button.fb-filter.fb-filter:hover,

@@ -131,17 +131,23 @@ CATEGORY_ORDER = [
 
 
 
-# Base + (optional) secondary colour per category.
-# When secondary is set, shades interpolate from base → secondary;
-# otherwise shades scale around the base hue.
+# Owner category colours (brand palette, set 2026-12-21).
+# Each category has its brand colour ('base') and its tint row from the brand guide
+# ('tints', dark to light). Owner types in a category get these tints: the first type
+# gets the brand colour itself, then the darker shade, then the lighter ones.
+# To change a category's colours, change its line here; every ownership chart follows.
 CATEGORY_COLOUR_SCHEME = {
-  'Community-based':  {'base': dunsparce_colors[1], 'secondary': dunsparce_colors[7]},   # teal → dark teal
-  'Indigenous': {'base': dunsparce_colors[11], 'secondary': dunsparce_colors[4]},  # amber → dark brown
-  'Private sector':    {'base': dunsparce_colors[8], 'secondary': dunsparce_colors[17]},                  # red
-  'Public sector':     {'base': dunsparce_colors[12], 'secondary': dunsparce_colors[0]},                  # dark blue
-  'Non-profit': {'base': dunsparce_colors[9], 'secondary': None},                  # purple
-  'Other / Unknown':      {'base': dunsparce_colors[19],'secondary': None},                  # grey
+  'Community-based': {'base': '#0FAFB9', 'tints': ['#0A7A83', '#0FAFB9', '#3FBFC7', '#6FCFD5', '#9FDFE3']},  # teal
+  'Indigenous':      {'base': '#F5AA1C', 'tints': ['#AC7714', '#F5AA1C', '#F7BB49', '#F9CC77', '#FBDDA4']},  # yellow
+  'Public sector':   {'base': '#005493', 'tints': ['#003B67', '#005493', '#3376A9', '#6698BE', '#99BBD4']},  # blue
+  'Private sector':  {'base': '#ED781B', 'tints': ['#A65412', '#ED781B', '#F29A55', '#F6BC8D', '#FBE4D1']},  # orange
+  'Non-profit':      {'base': '#8462B5', 'tints': ['#5C447F', '#8462B5', '#A588CB', '#C2B0DA', '#E0D6EC']},  # purple
+  'Other / Unknown': {'base': '#9A928C', 'tints': ['#9A928C', '#B9B2AD', '#E2DCD9']},                        # warm grey
 }
+CATEGORY_COLOUR_SCHEME['Other'] = CATEGORY_COLOUR_SCHEME['Other / Unknown']   # same grey
+
+# order the tints are handed out in: brand colour, darker shade, then lighter ones
+_TINT_ORDER = [1, 0, 2, 3, 4]
 
 
 def _hex_to_rgb(h):
@@ -151,43 +157,27 @@ def _hex_to_rgb(h):
 def _rgb_to_hex(r, g, b):
   return f'#{max(0,min(255,int(r))):02x}{max(0,min(255,int(g))):02x}{max(0,min(255,int(b))):02x}'
 
-def _generate_category_shades(base_hex, secondary_hex=None, n=1):
-  """Return n hex shades for a category.
-
-  If secondary_hex is given, shades interpolate from base → secondary.
-  Otherwise shades scale around the base (0.75x to 1.35x brightness).
-  """
-  if n <= 0:
-    return []
-  if n == 1:
-    return [base_hex]
-
-  r1, g1, b1 = _hex_to_rgb(base_hex)
-  if secondary_hex:
-    r2, g2, b2 = _hex_to_rgb(secondary_hex)
-    return [
-      _rgb_to_hex(
-        r1 + (r2 - r1) * i / (n - 1),
-        g1 + (g2 - g1) * i / (n - 1),
-        b1 + (b2 - b1) * i / (n - 1),
-      )
-      for i in range(n)
-    ]
-  # No secondary: shade-shift around the base
-  return [
-    _rgb_to_hex(
-      r1 * (0.75 + 0.6 * i / (n - 1)),
-      g1 * (0.75 + 0.6 * i / (n - 1)),
-      b1 * (0.75 + 0.6 * i / (n - 1)),
-    )
-    for i in range(n)
-  ]
+def _category_shades(scheme, n):
+  """n colours for n owner types of one category, from its tint row. More types than
+  tints: the extra ones are mixed between neighbouring tints."""
+  tints = scheme.get('tints') or [scheme.get('base', '#9A928C')]
+  order = [t for t in _TINT_ORDER if t < len(tints)] + [k for k in range(len(tints)) if k not in _TINT_ORDER]
+  ordered = [tints[k] for k in order]
+  if n <= len(ordered):
+    return ordered[:n]
+  out = list(ordered)
+  k = 0
+  while len(out) < n:                       # extra types: halfway mixes between tints
+    a, b = _hex_to_rgb(tints[k % len(tints)]), _hex_to_rgb(tints[(k + 1) % len(tints)])
+    out.append(_rgb_to_hex(*[(x + y) / 2 for x, y in zip(a, b)]))
+    k += 1
+  return out
 
 
 def get_owner_type_colors_categorical(type_category_pairs):
   """
   Assign hex colours to owner types grouped by category.
-  Types in the same category get shades of the same base colour.
+  Types in the same category get tints of that category's brand colour.
 
   Args:
     type_category_pairs: iterable of (owner_type, owner_category) tuples
@@ -203,8 +193,7 @@ def get_owner_type_colors_categorical(type_category_pairs):
   for cat, types in by_category.items():
     scheme = CATEGORY_COLOUR_SCHEME.get(cat, CATEGORY_COLOUR_SCHEME['Other / Unknown'])
     unique_types = sorted(set(types))
-    shades = _generate_category_shades(scheme['base'], scheme.get('secondary'), len(unique_types))
-    for t, shade in zip(unique_types, shades):
+    for t, shade in zip(unique_types, _category_shades(scheme, len(unique_types))):
       result[t] = shade
   return result
 

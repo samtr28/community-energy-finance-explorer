@@ -431,7 +431,11 @@ class _ChipRow:
 CHIP_MAX_CHARS = 34    # a chip lists values up to about this many characters, then "+N"
 
 def _short_list(values):
-  """'Alberta, Manitoba +5' -- as many values as fit in CHIP_MAX_CHARS, then a count."""
+  """'Alberta, Manitoba +5' -- as many values as fit in CHIP_MAX_CHARS, then a count.
+  Brackets are left out to keep chips short: 'Micro (< $100K)' -> 'Micro' (the tooltip
+  still has the full names)."""
+  import re
+  values = [re.sub(r'\s*\([^)]*\)', '', str(v)).strip() or str(v) for v in values]
   shown, length = [], 0
   for v in values:
     add = len(v) + (2 if shown else 0)
