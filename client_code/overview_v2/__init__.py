@@ -18,6 +18,7 @@ class overview_v2(overview_v2Template):
     self.init_components(**properties)
     self._data_loaded = False
     self._project_num = None
+    self._map_title = ''        # the map's own title ("Projects by province"), for downloads
 
     # Map card (ChartCard, designer name map_chart_card, chart property: province_map).
     # Until it's on the page, the old Plot (province_map) keeps working.
@@ -49,10 +50,23 @@ class overview_v2(overview_v2Template):
     # ── Summary stats ──
     summary = data['summary']
     self._project_num = summary['project_num']
-    self.project_number.text       = f"{summary['project_num']}"
-    self.total_funding_number.text = f"${summary['total_cost'] / 1e9:.1f}B"
+    projects = f"{summary['project_num']}"
+    funding  = f"${summary['total_cost'] / 1e9:.1f}B"
+    # StatCards (projects_stat, funding_stat); the old Headings until they're replaced
+    if hasattr(self, 'projects_stat'):
+      self.projects_stat.number = projects
+    elif hasattr(self, 'project_number'):
+      self.project_number.text = projects
+    if hasattr(self, 'funding_stat'):
+      self.funding_stat.number = funding
+    elif hasattr(self, 'total_funding_number'):
+      self.total_funding_number.text = funding
 
     # ── Charts ──
+    try:
+      self._map_title = data['province_map'].layout.title.text or ''
+    except Exception:
+      self._map_title = ''
     if self._map_card is not None:
       self._map_card.figure = data['province_map']
     elif hasattr(self, 'province_map'):
@@ -85,7 +99,8 @@ class overview_v2(overview_v2Template):
       active_filters={},                       # Overview has no filters
       server_callable='export_chart',          # shared callable in Export_Utils
       button=card.download_btn,
-      chart_title=card.title,
+      chart_title=card.title or self._map_title,
+      chart_subtitle=self._map_title if card.title else '',
       project_note=f'Based on {n} projects in the pilot dataset' if n else '',
       page_name=PAGE_NAME,
       currency=False,

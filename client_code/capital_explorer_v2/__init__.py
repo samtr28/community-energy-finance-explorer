@@ -4,7 +4,7 @@ import m3.components as m3
 import anvil.server
 from anvil.js import window
 from ..chart_export import download_chart
-from ..InfoPopupCE import InfoPopupCE
+from ..popup_texts import show_popup       # all popup texts live in popup_texts.py
 from ..data_page import DataPageChrome, strip_title, draw_dot_grid
 from ..ChartCard import ChartCard
 
@@ -199,27 +199,13 @@ class capital_explorer_v2(capital_explorer_v2Template):
   # The full header and the compact bar use the same three handlers.
 
   def info_btn_click(self, **event_args):
-    alert(
-      content=InfoPopupCE(),
-      title="How to use this page",
-      large=True,
-      buttons=[("Close", None)],
-    )
+    show_popup('how_to_ce')
 
   def pilot_btn_click(self, **event_args):
-    self._popup("Pilot dataset notice", self.pilot_notice_text)
+    show_popup('pilot')
 
   def terms_btn_click(self, **event_args):
-    self._popup("Key terms used on this page", self.key_terms_text)
-
-  def _popup(self, title, component):
-    """Show a text component kept in the hidden 'parked' panel in a popup."""
-    try:
-      component.remove_from_parent()
-    except Exception:
-      pass
-    component.visible = True
-    alert(content=component, title=title, large=True, buttons=[("Close", None)])
+    show_popup('terms_ce')
 
   def add_project_click(self, **event_args):
     window.open(SURVEY_URL, '_blank')
