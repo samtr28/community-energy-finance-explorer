@@ -9,6 +9,7 @@ Use from any page:
     show_popup('pilot')          # Pilot dataset notice
     show_popup('how_to_ce')      # How to use: Capital Explorer
     show_popup('terms_ce')       # Key terms: Capital Explorer
+    show_popup('terms_om')       # Key terms: Ownership Models
 
 To add a popup: copy one entry, give it a new key, title and text.
 """
@@ -81,6 +82,17 @@ POPUPS = {
 <p>The dashboard focuses on ownership structures that can be summarized across projects. More detailed questions about governance, decision-making, benefit sharing, and partnership arrangements are explored in the Navigator's case studies, where individual project stories can be described in more context (coming soon).</p>""",
   ),
 
+  'terms_om': (
+    "Key terms used on this page",
+    """<p>
+  <strong>Ownership structure:</strong> how ownership of a project is divided among different owners or owner types. In the Navigator, ownership is shown using project-reported ownership shares and, where available, dollar-value ownership stakes.<br><br>
+  <strong>Ownership share:</strong> the percentage of a project owned by a given owner or owner type. For example, if a cooperative owns 40 percent of a project, its ownership share is 40 percent.<br><br>
+  <strong>Dollar-value ownership stake:</strong> the estimated dollar value of an ownership share, based on the reported project value or total project cost. This helps show the scale of ownership participation, since a small percentage in a very large project may still represent a significant financial stake.<br><br>
+  <strong>Owner type:</strong> the kind of organization or entity that holds an ownership stake in a project. Survey responses included many owner types (27), which we grouped into broader categories to make the dashboard easier to read.<br><br>
+  <strong>Ownership category:</strong> a simplified grouping of owner types used for visualization.
+</p>""",
+  ),
+
   # ---------- Outcomes & Impacts ----------
   'how_to_oi': (
     "How to use this page",
@@ -105,8 +117,12 @@ POPUPS = {
 }
 
 
-def show_popup(key):
-  """Open the popup with this key (see POPUPS above)."""
+def show_popup(key, extra_buttons=None):
+  """Open the popup with this key (see POPUPS above).
+  extra_buttons: optional list of (label, value) shown before Close, e.g.
+  [("Full category definitions", 'categories')]. Returns the value of the button
+  clicked (None for Close), so the page can open something else next."""
   title, text = POPUPS[key]
   body = RichText(content=text, format='restricted_html', role='lead')
-  alert(content=body, title=title, large=True, buttons=[("Close", None)])
+  buttons = list(extra_buttons or []) + [("Close", None)]
+  return alert(content=body, title=title, large=True, buttons=buttons)

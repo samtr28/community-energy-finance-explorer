@@ -1947,7 +1947,7 @@ div.plot-container.plotly svg.main-svg {
   font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: %color:Teal%;      /* default; the Text's Text color in the designer wins */
+  color: %color:Teal Lighter 2%;      /* default; the Text's Text color in the designer wins */
 }
 
 /* heading: slightly wider than the first two number cards */
