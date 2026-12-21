@@ -1210,7 +1210,7 @@ def create_alt_financing_bar_internal(df):
   """
   # ── Look and feel (change here) ──
   BAR_WIDTH   = 0.34    # bar thickness (0-1 of a row)
-  HEAD_SPACE  = 0.85    # height of a group heading (in rows)
+  HEAD_SPACE  = 0.45    # space between a group heading and its first bar (in rows)
   GROUP_GAP   = 0.35    # extra space before each group after the first (in rows)
   SUB_COLOUR  = '#5B6684'   # colour of the bracketed category (navy grey)
 
@@ -1307,7 +1307,7 @@ def create_alt_financing_bar_internal(df):
       pos += 0.5
 
   fig.update_xaxes(visible=False, range=[0, max_count * 1.12], fixedrange=True)
-  fig.update_yaxes(visible=False, range=[-pos - 0.05, 0.45], fixedrange=True)
+  fig.update_yaxes(visible=False, range=[-pos - 0.05, 0.3], fixedrange=True)
   fig.update_layout(
     barmode='overlay', showlegend=False,
     margin=dict(l=0, r=0, b=0),
@@ -1319,10 +1319,17 @@ def create_alt_financing_bar_internal(df):
 # ==================== EXPORT CALLABLE ====================
 
 @anvil.server.callable
-def export_capital_chart(chart_key, img_b64, active_filters, chart_title=''):
+def export_capital_chart(chart_key, img_b64, active_filters, chart_title='',
+                         chart_subtitle='', view='', project_note='', filename='',
+                         footnote='', currency=True):
   return export_figure_from_bytes(
     img_b64,
     active_filters,
-    filename=f'{chart_key}_export.png',
+    filename=filename or f'{chart_key}_export.png',
     chart_title=chart_title,
+    chart_subtitle=chart_subtitle,
+    view=view,
+    project_note=project_note,
+    footnote=footnote,
+    currency=currency,
   )
