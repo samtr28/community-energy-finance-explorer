@@ -2107,11 +2107,12 @@ div.plot-container.plotly svg.main-svg {
 .anvil-role-v2-link-card .anvil-m3-link {
   display: inline-flex !important;
   align-items: center;
-  padding-left: 58px !important;
-  font-size: 18px !important;
-  font-weight: 700;
+  padding-left: calc(var(--lc-icon-size, 24px) + 34px) !important;
+  font-size: var(--lc-title-size, 18px) !important;     /* LinkCard: title_size */
+  font-weight: var(--lc-title-weight, 700);              /* LinkCard: title_bold */
   line-height: 1.25;
 }
+.anvil-role-v2-link-card .anvil-m3-link * { font-size: inherit !important; font-weight: inherit !important; }
 .anvil-role-v2-link-card .anvil-m3-link,
 .anvil-role-v2-link-card .anvil-m3-link * { text-decoration: none !important; }
 .anvil-role-v2-link-card .anvil-m3-link::before {   /* stretched click area = whole card */
@@ -2127,8 +2128,10 @@ div.plot-container.plotly svg.main-svg {
   left: 16px; top: 50%;
   transform: translateY(-50%);
   box-sizing: border-box;
-  width: 44px; height: 44px;
+  width: calc(var(--lc-icon-size, 24px) + 20px);       /* LinkCard: icon_size */
+  height: calc(var(--lc-icon-size, 24px) + 20px);
   padding: 10px;
+  font-size: var(--lc-icon-size, 24px) !important;
   border-radius: 999px;
   background: %color:White%;
   border: 1px solid rgba(24, 44, 86, 0.12);
@@ -2144,8 +2147,8 @@ div.plot-container.plotly svg.main-svg {
 /* description: same colour family as the title, but lighter weight and slightly softer */
 .anvil-role-v2-link-card .anvil-m3-text {
   margin: 6px 0 0 !important;
-  padding: 0 0 0 58px !important;
-  font-size: 16px !important;
+  padding: 0 0 0 calc(var(--lc-icon-size, 24px) + 34px) !important;
+  font-size: var(--lc-text-size, 16px) !important;      /* LinkCard: description_size */
   font-weight: 400;
   line-height: 1.45;
   line-height: 1.45;
@@ -2898,19 +2901,17 @@ html body .fb-floating button.fb-filter.fb-filter[data-count] {
 /* ==========================================================================
    12. LINKCARD COMPONENT
    ==========================================================================
-   The LinkCard custom component uses the link-card rules above (role v2-link-card,
-   section 8) and adds the class v2-lc in its code. Colours come from the card's
-   properties (set in the designer) through these variables:
-     --lc-circle   circle behind the icon   (empty = white with a thin outline)
+   The LinkCard custom component uses the link-card rules (role v2-link-card, section 8)
+   and adds the class v2-lc in its code. Colours come from the card's properties (set in
+   the designer) through these variables:
+     --lc-circle   circle behind the icon   (empty = a soft tint of the icon colour)
      --lc-arrow    round arrow              (empty = the title colour)
-     --lc-edge     coloured top edge        (empty = no edge, no shadow)
+     --lc-edge     coloured top edge        (empty = Navy)
    No new roles. */
 
-/* coloured circle behind the icon (like the page bar's buttons) */
+/* circle behind the icon: its own colour when set, otherwise a tint of the icon colour */
 .anvil-role-v2-link-card.v2-lc .anvil-m3-link :is(i, svg, .anvil-m3-link-icon):not(:is(i, svg, .anvil-m3-link-icon) *) {
-  background: var(--lc-circle, %color:White%);
-}
-.anvil-role-v2-link-card.v2-lc[style*="--lc-circle"] .anvil-m3-link :is(i, svg, .anvil-m3-link-icon):not(:is(i, svg, .anvil-m3-link-icon) *) {
+  background: var(--lc-circle, color-mix(in srgb, currentColor 16%, transparent));
   border-color: transparent;
 }
 
@@ -2918,15 +2919,11 @@ html body .fb-floating button.fb-filter.fb-filter[data-count] {
 .anvil-role-v2-link-card.v2-lc .anvil-m3-link::after {
   background: var(--lc-arrow, currentColor);
 }
-/* links that open a web page in a new tab get a diagonal arrow */
-.anvil-role-v2-link-card.v2-lc.is-external .anvil-m3-link::after {
-  content: "\2197";
-}
 
-/* with an edge colour: the chart cards' look (coloured top edge, soft shadow, no outline) */
+/* LinkCards: the chart cards' look (coloured top edge, soft shadow, no outline) */
 .anvil-role-v2-link-card.v2-lc.has-edge {
   border: none;
-  border-top: 5px solid var(--lc-edge);
+  border-top: 5px solid var(--lc-edge, %color:Navy%);
   box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
 }
 .anvil-role-v2-link-card.v2-lc.has-edge:hover {
@@ -2934,7 +2931,7 @@ html body .fb-floating button.fb-filter.fb-filter[data-count] {
   box-shadow: 0 6px 22px rgba(24, 44, 86, 0.18);
 }
 
-/* a little lift on hover for every link card made with the component */
+/* a little lift on hover */
 .anvil-role-v2-link-card.v2-lc { transition: box-shadow .15s ease, transform .15s ease; }
 .anvil-role-v2-link-card.v2-lc:hover { transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@ events:
     name: index
   - description: the button's text
     name: label
+- name: footer_click
 properties:
 - default_binding_prop: true
   default_value: Chart title
@@ -166,6 +167,183 @@ properties:
   name: view_colour
   priority: 62
   type: color
+- default_value: false
+  group: Footer link
+  important: true
+  name: show_footer
+  priority: 60
+  type: boolean
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_title
+  priority: 59
+  type: string
+- default_value: ''
+  group: Footer link
+  important: true
+  multiline: true
+  name: footer_description
+  priority: 58
+  type: string
+- default_value: mi:arrow_forward
+  group: Footer link
+  important: true
+  name: footer_icon
+  options:
+  - mi:arrow_forward
+  - mi:stacked_bar_chart
+  - mi:diversity_3
+  - mi:trending_up
+  - mi:map
+  - mi:add_circle
+  - mi:add_circle_outline
+  - mi:forum
+  - mi:chat
+  - mi:info
+  - mi:help
+  - mi:help_outline
+  - mi:menu_book
+  - mi:school
+  - mi:groups
+  - mi:diversity_2
+  - mi:handshake
+  - mi:volunteer_activism
+  - mi:payments
+  - mi:savings
+  - mi:monetization_on
+  - mi:account_balance
+  - mi:eco
+  - mi:bolt
+  - mi:solar_power
+  - mi:wind_power
+  - mi:water_drop
+  - mi:waves
+  - mi:thermostat
+  - mi:battery_charging_full
+  - mi:electric_car
+  - mi:local_fire_department
+  - mi:recycling
+  - mi:apartment
+  - mi:bubble_chart
+  - mi:grid_on
+  - mi:grid_view
+  - mi:insights
+  - mi:query_stats
+  - mi:hub
+  - mi:network_node
+  - mi:public
+  - mi:download
+  - mi:download_for_offline
+  - mi:file_save
+  - mi:mail
+  - mi:open_in_new
+  - mi:lightbulb
+  - mi:verified
+  - mi:campaign
+  - mi:rate_review
+  - mi:forms_add_on
+  - mi:interpreter_mode
+  - mi:notification_important
+  - mi:tune
+  - mi:bar_chart
+  - mi:pie_chart
+  - mi:analytics
+  - mi:dashboard
+  - mi:timeline
+  - mi:table_view
+  - mi:data_exploration
+  - mi:travel_explore
+  - mi:explore
+  - mi:location_on
+  - mi:attach_money
+  - mi:currency_exchange
+  - mi:request_quote
+  - mi:calculate
+  - mi:real_estate_agent
+  - mi:energy_savings_leaf
+  - mi:nature_people
+  - mi:park
+  - mi:house
+  - mi:home_work
+  - mi:factory
+  - mi:construction
+  - mi:account_tree
+  - mi:gavel
+  - mi:policy
+  - mi:article
+  - mi:description
+  - mi:library_books
+  - mi:auto_stories
+  - mi:newspaper
+  - mi:picture_as_pdf
+  - mi:video_library
+  - mi:event
+  - mi:calendar_month
+  - mi:quiz
+  - mi:feedback
+  - mi:edit_note
+  - mi:tips_and_updates
+  - mi:psychology
+  - mi:support_agent
+  - mi:contact_mail
+  - mi:person_add
+  - mi:group_add
+  - mi:how_to_reg
+  - mi:share
+  - mi:link
+  - mi:launch
+  - mi:upload_file
+  - mi:workspace_premium
+  - mi:star
+  - mi:thumb_up
+  type: enum
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_url
+  priority: 57
+  type: string
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_background
+  type: color
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_title_colour
+  type: color
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_icon_colour
+  type: color
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_text_colour
+  type: color
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_edge_colour
+  type: color
+- default_value: 100
+  group: Footer link
+  important: true
+  name: footer_background_opacity
+  type: number
+- default_value: ''
+  group: Footer_link
+  important: true
+  name: footer_circle_colour
+  type: color
+- default_value: ''
+  group: Footer link
+  important: true
+  name: footer_arrow_colour
+  type: color
 ---
 <anvil-form container="ColumnPanel" prop:role="v2-data-card" prop:col_spacing="large" prop:wrap_on="tablet" prop:spacing='{"margin":["0",null,"0",null],"padding":[null,null,null,null]}' prop:col_widths='"{\"DNGBHQ\":15,\"MVEMPN\":45}"'>
   <anvil-component type="m3._Components.Heading" name="title_heading" prop:scale="large" prop:text_color="theme:Navy" prop:spacing='{"margin":[null,null,"10",null]}' prop:bold="true" container:grid_position="CJOTBL,DNGBHQ OTULCM,DSASKD" container:full_width_row="true"></anvil-component>
@@ -182,4 +360,5 @@ properties:
     <anvil-component type="Plot" name="plot" prop:height="clamp(360px, 24vw, 520px" container:grid_position="IZZMNY,STGUJQ" container:full_width_row="true"></anvil-component>
   </anvil-component>
   <anvil-component type="m3._Components.Button" name="download_btn" prop:bold="true" prop:align="right" prop:icon="mi:download_for_offline" prop:underline="true" prop:icon_size="20" prop:icon_align="left" prop:text_color="theme:Blue" prop:icon_color="theme:Blue" prop:appearance="text" prop:font_size="16" prop:spacing='{"padding":[null,"24",null,"16"],"margin":["0","0","0","0"]}' prop:text="Download" on:click="self.download_btn_click" container:grid_position="CJOTBL,MVEMPN HMNWJW,UXLQVX" container:full_width_row="true"></anvil-component>
+  <anvil-component type="M3_App_3.LinkCard" name="footer_link" container:grid_position="WBQNAK,XQKXTG" container:full_width_row="true"></anvil-component>
 </anvil-form>

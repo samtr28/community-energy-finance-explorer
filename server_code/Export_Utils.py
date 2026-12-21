@@ -259,9 +259,12 @@ def add_logo_and_filters_pil(img_bytes, active_filters, chart_title='', chart_su
   # pills: brackets dropped to keep them short ("Micro (< $100K)" -> "Micro")
   parts = [f'{k}: {_no_brackets(v)}' for k, v in (active_filters or {}).items()
            if v and v != 'All']
-  if not parts:
-    parts = ['None (all projects)']
-  pills, pills_h = _layout_pills(measure, SIDE_PAD, text_w, parts, font_label, font_pill)
+  if active_filters:
+    if not parts:
+      parts = ['None (all projects)']
+    pills, pills_h = _layout_pills(measure, SIDE_PAD, text_w, parts, font_label, font_pill)
+  else:
+    pills, pills_h = [], 0          # page without filters (e.g. Overview): no filter row
 
   title_line_h = int(TITLE_TEXT_SIZE * 1.25)
   chsub_line_h = int(CHART_SUB_SIZE * 1.3)
@@ -270,7 +273,7 @@ def add_logo_and_filters_pil(img_bytes, active_filters, chart_title='', chart_su
               + len(title_lines) * title_line_h + (LINE_GAP if title_lines else 0)
               + len(chsub_lines) * chsub_line_h + (LINE_GAP if chsub_lines else 0)
               + len(subtitle_lines) * sub_line_h + LINE_GAP
-              + pills_h
+              + (pills_h if pills else -LINE_GAP)
               + DIVIDER_GAP + DIVIDER_GAP_B + 2)
 
   # optional note under the chart (e.g. the treemap's tiles too small to label)
@@ -316,8 +319,11 @@ def add_logo_and_filters_pil(img_bytes, active_filters, chart_title='', chart_su
         draw.rounded_rectangle([px, top + py, px + w, top + py + pill_h],
                                radius=pill_h // 2, fill=bg, outline=border, width=2)
         draw.text((px + PILL_PAD_X, top + py + PILL_PAD_Y - 2), text, fill=NAVY, font=font_pill)
-  draw_pills(pills, y, PILL_BG, PILL_BORDER)
-  y += pills_h + DIVIDER_GAP
+  if pills:
+    draw_pills(pills, y, PILL_BG, PILL_BORDER)
+    y += pills_h + DIVIDER_GAP
+  else:
+    y += DIVIDER_GAP - LINE_GAP
 
   # thin divider
   draw.rectangle([SIDE_PAD, y, canvas_w - SIDE_PAD, y + 2], fill=NAVY_LINE)
@@ -394,3 +400,22 @@ def export_figure_from_bytes(img_b64, active_filters, filename='chart_export.png
     currency=currency,
   )
   return anvil.BlobMedia('image/png', decorated, name=filename)
+
+
+@anvil.server.callable
+def export_chart(chart_key, img_b64, active_filters, chart_title='', chart_subtitle='',
+                 view='', project_note='', filename='', footnote='', currency=True):
+  """Download callable any page can use (Overview v2 and the next data pages), so a
+  page doesn't need its own export function. Only the chart picture and its labels
+  come in; no survey rows."""
+  return export_figure_from_bytes(
+    img_b64,
+    active_filters,
+    filename=filename or f'{chart_key}_export.png',
+    chart_title=chart_title,
+    chart_subtitle=chart_subtitle,
+    view=view,
+    project_note=project_note,
+    footnote=footnote,
+    currency=currency,
+  )

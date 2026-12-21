@@ -8,6 +8,8 @@ import anvil.tables.query as q
 from anvil.tables import app_tables
 from ..chart_export import download_chart
 
+PAGE_NAME = 'Overview'          # used in download file names
+
 
 class overview_v2(overview_v2Template):
   # ==================== INITIALISATION ====================
@@ -15,6 +17,18 @@ class overview_v2(overview_v2Template):
   def __init__(self, **properties):
     self.init_components(**properties)
     self._data_loaded = False
+    self._project_num = None
+
+    # Map card (ChartCard, designer name map_chart_card, chart property: province_map).
+    # Until it's on the page, the old Plot (province_map) keeps working.
+    self._map_card = getattr(self, 'map_chart_card', None)
+    if self._map_card is not None:
+      self._map_card.set_event_handler('download_click',
+                                       lambda **e: self._download_chart('province_map'))
+      try:
+        self._map_card.plot.interactive = False    # the map is a picture: no zoom or drag
+      except Exception:
+        pass
 
   def form_show(self, **event_args):
     """Load data once on first show, and highlight the nav link."""
@@ -34,12 +48,15 @@ class overview_v2(overview_v2Template):
 
     # ── Summary stats ──
     summary = data['summary']
+    self._project_num = summary['project_num']
     self.project_number.text       = f"{summary['project_num']}"
     self.total_funding_number.text = f"${summary['total_cost'] / 1e9:.1f}B"
 
     # ── Charts ──
-    self.province_map.figure       = data['province_map']
-    #self.mechanism_compare_plot.figure = data['mechanism_compare']
+    if self._map_card is not None:
+      self._map_card.figure = data['province_map']
+    elif hasattr(self, 'province_map'):
+      self.province_map.figure = data['province_map']       # old map, before the ChartCard
 
 
   # ==================== NAVIGATION ====================
@@ -58,23 +75,19 @@ class overview_v2(overview_v2Template):
 
   # ==================== CHART DOWNLOAD ====================
 
-  def _get_plot_component(self, chart_key):
-    """Maps a chart key string to the corresponding plot component."""
-    return {
-      #'mechanism_compare': self.mechanism_compare_plot,
-      'province_map':      self.province_map,
-    }[chart_key]
-
-  def _get_active_filters(self):
-    """Overview has no filters — returns empty dict."""
-    return {}
-
-  def _download_chart(self, chart_key, button=None):
-    """Capture and download any chart by key."""
+  def _download_chart(self, chart_key):
+    """Download a chart card's chart as a decorated image."""
+    card = {'province_map': self._map_card}[chart_key]
+    n = self._project_num
     download_chart(
-      plot_component=self._get_plot_component(chart_key),
+      plot_component=card.plot,
       chart_key=chart_key,
-      active_filters=self._get_active_filters(),
-      server_callable='export_overview_chart',
-      button=button,
+      active_filters={},                       # Overview has no filters
+      server_callable='export_chart',          # shared callable in Export_Utils
+      button=card.download_btn,
+      chart_title=card.title,
+      project_note=f'Based on {n} projects in the pilot dataset' if n else '',
+      page_name=PAGE_NAME,
+      currency=False,
+      export_height=650,
     )
