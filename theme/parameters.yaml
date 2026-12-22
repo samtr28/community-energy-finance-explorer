@@ -433,3 +433,7 @@ roles:
 - {name: v2-data-card-image}
 - {name: v2-chart-scroll}
 - {name: v2-data-card-stacked}
+- {name: v2-filter-strip}
+- {name: v2-filter-bar}
+- {name: v2-filter-selected}
+- {name: v2-filter-chip}

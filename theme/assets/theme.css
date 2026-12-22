@@ -12,6 +12,9 @@
    6. M3 COMPONENTS          dialogs, buttons, cards, inputs, checkboxes, grids, plots, map controls
    7. APP-SPECIFIC ROLES     repeaters, column grids, equal-height, accordion, highlights, chips
    8. OVERVIEW V2            the new Overview page (form overview_v2)
+   9. DATA PAGES             header, compact bar, chart cards (Capital Explorer v2 and later data pages)
+  10. FILTER BAR             FilterBar component
+  11. PAGE BAR               DataPageBar component, the filters panel, phone bottom tabs
    Order matters: of two rules with equal strength, the lower one in the file wins.
    ===================================================================== */
 
@@ -65,7 +68,7 @@ body .anvil-m3-text-body.anvil-m3-text-medium { font-size: 16px; line-height: 1.
 
 body .anvil-m3-text-body.anvil-m3-text-small  { font-size: 14px; line-height: 1.45; }  /* notes, captions (smallest text in the app) */
 
-/* Labels and buttons: Arial, bold */
+/* Labels: Arial, bold */
 body .anvil-m3-text-label { font-weight: 700; }
 
 body .anvil-m3-text-label.anvil-m3-text-large  { font-size: 17px; line-height: 1.4; }
@@ -74,7 +77,7 @@ body .anvil-m3-text-label.anvil-m3-text-medium { font-size: 16px; line-height: 1
 
 body .anvil-m3-text-label.anvil-m3-text-small  { font-size: 16px; line-height: 1.3; }
 
-body .anvil-m3-button-text { font-weight: 700; }
+/* Buttons: bold only where the Bold box is ticked in the designer */
 
 /* Larger intro paragraph for RichText components */
 .anvil-role-lead { font-size: 18px; line-height: 1.55; }
@@ -94,7 +97,6 @@ h1, h2, h3, h4, h5, h6 {
 
 /* define variables */
 :root {
-  --footer-height: 64px;
   --appbar-title-indent: 72px; 
 }
 
@@ -276,7 +278,7 @@ color: %color:On Primary Container%;
 /*   display: flex;
   flex-direction: column; */
   min-height: 100vh;
-  min-height: calc(100vh - %anvil-banner-height% - var(--footer-height)); /* todo: fix on mobile */
+  min-height: calc(100vh - %anvil-banner-height%);   /* the footer follows the page */
 /*   height: 0; /* To make flex-grow work in IE */
 }
 
@@ -313,7 +315,7 @@ color: %color:On Primary Container%;
   overflow-y: auto;
   overflow-x: hidden;
   height: 100%;
-  padding-bottom: 50px; /* keeps content above the fixed footer */
+  padding-bottom: 24px;   /* space before the footer */
 }
 
 html {
@@ -338,7 +340,7 @@ html {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px var(--header-right) 20px 12px;
+  padding: 10px var(--header-right) 10px 12px;   /* was 20px top and bottom */
   line-height: 40px;
   font-size: 20px;
   background-color: %color:Navy%;
@@ -347,7 +349,6 @@ html {
   -moz-transition: background-color 250ms;
   -o-transition: background-color 250ms;
   z-index: 1000;   /* above the page content, incl. the overlapping cards */
-  box-shadow: inset 0 -3px 0 %color:Teal%;   /* teal underline along the bottom edge */
 }
 
 /* Components: App Bar */
@@ -402,7 +403,7 @@ html {
 .app-bar-nav > .anvil-container {
   margin: 0;
   padding: 0;
-  min-height: 56px;
+  min-height: 48px;
 }
 
 .anvil-highlight .app-bar-nav > .anvil-container:not(.has-components):not(a) {
@@ -484,7 +485,7 @@ html {
 
 body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-large,
 body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
-  font-size: 32px;
+  font-size: 28px;                  /* was 32px */
   line-height: 1.15;
   margin: 0;
 }
@@ -505,7 +506,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 
 /* Logo size: the Image component's box sets the height; the picture fits inside it */
 .app-bar > .app-bar-nav > .anvil-component {
-  height: 53px !important;
+  height: 44px !important;          /* was 53px */
   width: auto !important;
   margin: 0 !important;
   padding: 0;
@@ -523,11 +524,11 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 /* iPad sideways and small laptops: smaller pill under the title, smaller logo */
 @media (max-width: 1199px) {
   .app-bar {
-    padding: 12px var(--header-right) 12px 12px;
+    padding: 8px var(--header-right) 8px 12px;     /* was 12px */
   }
   body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-large,
   body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
-    font-size: 26px;
+    font-size: 24px;                /* was 26px */
   }
   /* the pill's outer box goes on its own line */
   .app-bar > .title :has(> .anvil-role-beta-pill) {
@@ -549,7 +550,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
     font-size: 14px !important;
   }
   .app-bar > .app-bar-nav > .anvil-component {
-    height: 40px !important;
+    height: 36px !important;        /* was 40px */
   }
 }
 
@@ -717,7 +718,7 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   overflow-y: auto;
   position: fixed;
   /* top: 54px; */
-  height: calc(100vh - %anvil-banner-height% - 56px - var(--footer-height)) !important;
+  height: calc(100vh - %anvil-banner-height% - 56px) !important;
 }
 
 .left-nav-placeholder {
@@ -804,13 +805,14 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   opacity: 100%;
 }
 
+/* Current page: change the colour name on the background line to restyle it */
 .left-nav a.anvil-role-selected, .app-bar a.anvil-role-selected {
-  background-color: %color:Teal Lightest 1%;
-  color: %color:Navy Dark%;
+  background-color: %color:Supporting Neutral 1%;
+  color: %color:Navy%;
 }
 
 .left-nav a.anvil-role-selected:hover, .app-bar a.anvil-role-selected:hover {
-  background-color: %color:Teal Lightest 2%;
+  background-color: %color:Supporting Neutral 1%;
   color: %color:Navy%;
 }
 
@@ -821,9 +823,11 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   line-height: 1.4;
 }
 
-/* Current page shows in bold */
-.left-nav a.anvil-role-selected {
-  font-weight: 700;
+/* Current page shows in bold. The link's text sits in a child element, which the
+   Link's own (unticked) Bold setting keeps regular, so the bold goes on the children too. */
+.left-nav a.anvil-role-selected,
+.left-nav a.anvil-role-selected * {
+  font-weight: 700 !important;
 }
 
 /*ICON STYLING - hover and selected icon colours */
@@ -847,10 +851,10 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   margin-bottom: 0;
 }
 
-/* ---------- Sidebar: end exactly where the footer begins ---------- */
+/* ---------- Sidebar: runs to the bottom of the window ---------- */
 .nav-holder .left-nav {
   height: auto !important;                 /* replaces the calc() with the 56px guess */
-  bottom: var(--footer-height) !important;
+  bottom: 0 !important;
 }
 /* ---------- Sidebar: scales with the window, labels never wrap ---------- */
 @media (min-width: 999px) {
@@ -864,6 +868,26 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
 .left-nav a,
 .left-nav .anvil-label {
   white-space: nowrap;                  /* icon and text always stay on one line */
+}
+
+/* ---------- Sidebar: narrower on laptop-size screens (999–1439px) ----------
+   The page moves left with it by itself (standard-page.html measures the sidebar).
+   Change 200px here to make it wider or narrower. */
+@media (min-width: 999px) and (max-width: 1439px) {
+  .nav-holder .left-nav {
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+  }
+  .left-nav > .column-panel > .anvil-panel-section > .anvil-panel-section-container:not(.full-width-row) {
+    margin: 0 12px;                     /* 16px on bigger screens */
+  }
+  .left-nav .anvil-component-icon.left-icon {
+    margin-right: 28px;                 /* icon to text gap (40px on bigger screens) */
+  }
+  .left-nav a {
+    padding: 4px 10px;
+  }
 }
 
 /* ---------- Territory acknowledgement: bottom of the sidebar ---------- */
@@ -917,14 +941,15 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
    5. FOOTER
    ===================================================================== */
 
-/* ---------- Footer: logo + licence line (fixed, slim) ---------- */
+/* ---------- Footer: logo + licence line (slim), at the end of the page ----------
+   Not fixed: it comes after the page content. It is drawn above the side menu
+   (z-index), so when you reach the end of the page it covers the menu's lower edge. */
 .structure ~ .footer {
-  position: fixed;
-  left: 0;
-  bottom: 0;
+  position: relative;
+  z-index: 10;
   width: 100%;
   box-sizing: border-box;
-  min-height: 0;                   /* old rule tied this to --footer-height */
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -995,22 +1020,25 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   }
 }
 
+/* phones, on pages with the bottom bar (DataPageBar adds the body class):
+   room under the footer so the bar never covers it */
+@media (max-width: 760px) {
+  body.v2-has-page-bar .structure ~ .footer { margin-bottom: 72px; }
+}
+
 @media print { .footer { display: none; } }
 
 /* Footer bar */
 .footer {
-  position: fixed;
-  left: 0;
-  bottom: 0;
+  position: relative;
   width: 100%;
   font-size: 20px;
   font-weight: 700;
   background-color:  %color:On Primary Container%;
   color: black;
-  min-height: var(--footer-height);
   text-align: center;
   padding: 0;
-  z-index: 999;   /* above page content, below the top bar (1000) */
+  z-index: 10;    /* above the side menu, below the page bar (998) and top bar (1000) */
 /*
   box-shadow: 0 -4px 5px 0 rgba(0, 0, 0, 0.14), 0 -1px 10px 0 rgba(0, 0, 0, 0.12), 0 -2px 4px -1px rgba(0, 0, 0, 0.2);    */
 }
@@ -1939,7 +1967,7 @@ div.plot-container.plotly svg.main-svg {
   font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: %color:Teal% !important;
+  color: %color:Teal Lighter 2%;      /* default; the Text's Text color in the designer wins */
 }
 
 /* heading: slightly wider than the first two number cards */
@@ -2099,11 +2127,12 @@ div.plot-container.plotly svg.main-svg {
 .anvil-role-v2-link-card .anvil-m3-link {
   display: inline-flex !important;
   align-items: center;
-  padding-left: 58px !important;
-  font-size: 18px !important;
-  font-weight: 700;
+  padding-left: calc(var(--lc-icon-size, 24px) + 34px) !important;
+  font-size: var(--lc-title-size, 18px) !important;     /* LinkCard: title_size */
+  font-weight: var(--lc-title-weight, 700);              /* LinkCard: title_bold */
   line-height: 1.25;
 }
+.anvil-role-v2-link-card .anvil-m3-link * { font-size: inherit !important; font-weight: inherit !important; }
 .anvil-role-v2-link-card .anvil-m3-link,
 .anvil-role-v2-link-card .anvil-m3-link * { text-decoration: none !important; }
 .anvil-role-v2-link-card .anvil-m3-link::before {   /* stretched click area = whole card */
@@ -2119,8 +2148,10 @@ div.plot-container.plotly svg.main-svg {
   left: 16px; top: 50%;
   transform: translateY(-50%);
   box-sizing: border-box;
-  width: 44px; height: 44px;
+  width: calc(var(--lc-icon-size, 24px) + 20px);       /* LinkCard: icon_size */
+  height: calc(var(--lc-icon-size, 24px) + 20px);
   padding: 10px;
+  font-size: var(--lc-icon-size, 24px) !important;
   border-radius: 999px;
   background: %color:White%;
   border: 1px solid rgba(24, 44, 86, 0.12);
@@ -2136,8 +2167,8 @@ div.plot-container.plotly svg.main-svg {
 /* description: same colour family as the title, but lighter weight and slightly softer */
 .anvil-role-v2-link-card .anvil-m3-text {
   margin: 6px 0 0 !important;
-  padding: 0 0 0 58px !important;
-  font-size: 16px !important;
+  padding: 0 0 0 calc(var(--lc-icon-size, 24px) + 34px) !important;
+  font-size: var(--lc-text-size, 16px) !important;      /* LinkCard: description_size */
   font-weight: 400;
   line-height: 1.45;
   line-height: 1.45;
@@ -2317,12 +2348,6 @@ div.plot-container.plotly svg.main-svg {
   justify-content: flex-start;      /* icon + label start at the left */
 }
 
-/* The shared theme makes ALL button text bold (section 1), so the Bold box can't switch it off.
-   In the header and the compact bar, buttons start at regular weight and the Bold box decides. */
-.anvil-role-v2-data-header .anvil-m3-button,
-.anvil-role-v2-data-sticky-bar .anvil-m3-button { font-weight: 400; }
-.anvil-role-v2-data-header .anvil-m3-button-text,
-.anvil-role-v2-data-sticky-bar .anvil-m3-button-text { font-weight: inherit; }
 
 @media (max-width: 800px) {
   .anvil-role-v2-data-header { margin: 0 16px 16px; border-radius: 16px; }
@@ -2333,16 +2358,16 @@ div.plot-container.plotly svg.main-svg {
    It is fixed under the top bar; data_page.py sets its position and adds .is-shown. */
 .anvil-role-v2-data-sticky-bar {
   position: fixed;
-  z-index: 998;                     /* under the top bar (1000) and footer (999) */
+  z-index: 998;                     /* under the top bar (1000), above the footer (10) */
   top: var(--data-bar-top, 64px);
   left: var(--data-bar-left, 0px);
   width: var(--data-bar-width, 100%);
   box-sizing: border-box;
   margin-top: 8px;
-  padding: 8px 22px;
+  padding: 8px 14px;                /* slim strip */
   background: %color:Navy%;
-  border-radius: 14px;
-  box-shadow: 0 6px 20px rgba(24, 44, 86, 0.3);
+  border-radius: 12px;
+  box-shadow: none;                 /* flat: reads as a strip, not a second header */
   opacity: 0;
   visibility: hidden;
   transform: translateY(-12px);
@@ -2354,7 +2379,7 @@ div.plot-container.plotly svg.main-svg {
   transform: none;
   transition: opacity 0.2s, transform 0.2s;
 }
-.anvil-role-v2-data-sticky-bar .anvil-m3-button { min-height: 38px; }
+.anvil-role-v2-data-sticky-bar .anvil-m3-button { min-height: 32px; }
 
 @media (max-width: 800px) {
   .anvil-role-v2-data-sticky-bar { padding: 6px 12px; border-radius: 12px; }
@@ -2521,4 +2546,415 @@ div.plot-container.plotly svg.main-svg {
   flex: 0 0 100% !important;
   width: 100% !important;
   max-width: 100% !important;
+}
+
+
+/* ==========================================================================
+   10. FILTER BAR (FilterBar custom component, data pages v2)
+   Roles (Theme > Roles): v2-filter-bar, v2-filter-strip, v2-filter-selected
+   The component's code also tags each filter button "fb-filter" and each chip
+   "fb-chip", so these rules win over the theme's own button styles.
+   Colours come from the component's properties (CSS variables --fb-*);
+   the value after each comma is the default used when a property is empty.
+   Only touches things inside a FilterBar, so older pages are unchanged.
+   ========================================================================== */
+
+/* ---- the strip holding the filter labels ---- */
+.anvil-role-v2-filter-strip {
+  background: var(--fb-strip, #F3F5F7);
+  border-radius: 12px;
+  padding: 2px 12px;
+}
+/* each filter only as wide as its label, count dot included (the old code gave
+   each dropdown a fixed width, so the dot ran into the next filter) */
+.anvil-role-v2-filter-strip .flow-panel-item,
+html body .fb-dd.fb-dd,
+html body .fb-dd.fb-dd .anvil-button {
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+}
+
+/* ---- each filter: a plain uppercase label, no button look ---- */
+html body button.fb-filter.fb-filter {
+  width: auto !important;
+  max-width: none !important;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 10px 6px 8px !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--fb-label, #2B3A5C) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0;               /* normal capitals, no extra spacing: ~30% narrower */
+  text-transform: none;
+  line-height: 1.2;
+}
+html body button.fb-filter.fb-filter:hover,
+html body button.fb-filter.fb-filter:focus-visible {
+  background: rgba(17, 31, 60, .06) !important;
+}
+html body button.fb-filter.fb-filter .anvil-component-icon {
+  font-size: 10px;
+  margin-left: 2px;
+  opacity: .7;
+}
+/* a filter in use: coloured underline ... */
+html body button.fb-filter.fb-filter[data-count] {
+  border-bottom-color: var(--fb-underline, #1F7A82) !important;
+}
+/* ... and its number in a dot after the label (the code sets data-count) */
+button.fb-filter .button-text[data-count]::after {
+  content: attr(data-count);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 10px;
+  background: var(--fb-dot, #F3AF2F);
+  color: var(--fb-dot-text, #111F3C);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  vertical-align: 1px;
+}
+
+/* ---- the SELECTED row: label, one chip per filter, Clear all ---- */
+.anvil-role-v2-filter-selected {
+  margin-top: 10px;
+}
+.anvil-role-v2-filter-selected .flow-panel-item {
+  width: auto !important;
+}
+/* chips: tighter on the right, optional outline */
+html body .fb-chip.fb-chip {
+  border: 1px solid var(--fb-chip-border, transparent) !important;
+  border-radius: 14px !important;
+  padding-right: 4px !important;
+  min-height: 28px;
+  font-size: 14px;
+}
+
+/* "+2 more" / "Show less": a small outlined pill that sits with the chips */
+html body .fb-more.fb-more {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 12px !important;
+  border: 1px solid var(--fb-underline, #1F7A82);
+  border-radius: 15px;
+  color: var(--fb-label, #2B3A5C) !important;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+html body .fb-more.fb-more * {
+  text-decoration: none !important;
+}
+html body .fb-more.fb-more:hover {
+  background: rgba(17, 31, 60, .06);
+}
+/* "Clear all": set apart from the chips by a thin divider */
+html body .fb-clear.fb-clear {
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid #D1D5DD;
+}
+
+/* ---- narrow screens: the filters open under the "Filters" button as a list ---- */
+.fb-narrow .anvil-role-v2-filter-strip {
+  margin-top: 8px;
+  padding: 4px 12px;
+}
+.fb-narrow .anvil-role-v2-filter-strip .flow-panel-gutter {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+.fb-narrow .anvil-role-v2-filter-strip .flow-panel-item,
+html body .fb-narrow .fb-dd.fb-dd,
+html body .fb-narrow .fb-dd.fb-dd .anvil-button,
+html body .fb-narrow button.fb-filter.fb-filter {
+  width: 100% !important;
+  text-align: left;
+}
+html body .fb-narrow button.fb-filter.fb-filter {
+  justify-content: flex-start;
+  border-bottom: 1px solid rgba(17, 31, 60, .1) !important;
+}
+html body .fb-narrow button.fb-filter.fb-filter[data-count] {
+  border-bottom: 2px solid var(--fb-underline, #1F7A82) !important;
+}
+
+
+/* ==========================================================================
+   11. PAGE BAR (DataPageBar component) and the FILTERS PANEL it opens
+   The bar itself keeps role v2-data-sticky-bar (section 9: fixed under the top bar,
+   appears once the navy header scrolls away). This section adds:
+     - the FilterBar as a floating panel (.fb-floating), in the boxed look
+     - phones: the bar moves to the bottom as tabs; the panel opens above it
+   ========================================================================== */
+
+/* ---- bar layout (wide screens): title on the left, buttons on the right ---- */
+.anvil-role-v2-data-sticky-bar .flow-panel-gutter {
+  align-items: center !important;
+  flex-wrap: nowrap;
+}
+.anvil-role-v2-data-sticky-bar .flow-panel-item.v2-bar-push {
+  margin-right: auto !important;          /* pushes Filters and the info buttons right */
+}
+.anvil-role-v2-data-sticky-bar .v2-bar-title {
+  white-space: nowrap;
+  margin: 0 !important;             /* the heading's own spacing made the bar taller */
+  padding: 0 !important;
+  line-height: 1.2 !important;
+}
+/* no extra space from the panels inside the bar: its height = the buttons + 4px each side */
+.anvil-role-v2-data-sticky-bar .col-padding,
+.anvil-role-v2-data-sticky-bar .anvil-panel-section,
+.anvil-role-v2-data-sticky-bar .anvil-panel-section-container,
+.anvil-role-v2-data-sticky-bar .anvil-panel-section-gutter,
+.anvil-role-v2-data-sticky-bar .anvil-panel-row,
+.anvil-role-v2-data-sticky-bar .anvil-panel-col,
+.anvil-role-v2-data-sticky-bar .flow-panel {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.anvil-role-v2-data-sticky-bar .flow-panel-item { margin-top: 0 !important; margin-bottom: 0 !important; }
+
+/* bar buttons: only the SHAPE is set here (pill, 36px tall, icon in a circle).
+   Colours come from each button in the DataPageBar designer:
+     Text colour, Border, Background, Icon colour -> the button and its icon
+   The circle behind each icon: DataPageBar's *_circle properties. */
+.anvil-role-v2-data-sticky-bar .anvil-m3-button {
+  min-height: 32px !important;
+  height: 32px;
+  padding: 0 14px 0 4px !important;
+  gap: 7px;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+.anvil-role-v2-data-sticky-bar .v2-bar-btn i {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0 !important;
+  border-radius: 12px;
+  font-size: 15px !important;
+  line-height: 1;
+  background: var(--bar-dot, #D3EBEC);
+  /* centre the glyph in its circle (the theme gives icons their own offsets) */
+  align-self: center !important;
+  position: relative !important;
+  top: 0 !important;
+  left: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+  text-indent: 0;
+  line-height: 24px !important;
+  vertical-align: middle !important;
+  transform: none !important;
+}
+.anvil-role-v2-data-sticky-bar .v2-bar-btn i::before,
+.anvil-role-v2-data-sticky-bar .v2-bar-btn i > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  position: static !important;
+  width: auto !important;
+  line-height: 1 !important;
+  transform: none !important;
+}
+/* icon, label and count all on one centre line */
+.anvil-role-v2-data-sticky-bar .anvil-m3-button,
+.anvil-role-v2-data-sticky-bar .anvil-m3-button > * {
+  align-items: center !important;
+}
+.anvil-role-v2-data-sticky-bar .anvil-m3-button-text {
+  line-height: 1.2 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* a small gap between the top bar and this bar */
+.anvil-role-v2-data-sticky-bar { margin-top: 8px !important; }
+
+/* ---- bar width and button layout on computers and tablets ----
+   Big screens (1300px+): the bar is as wide as its buttons, at the header's right edge.
+   Smaller screens (761-1299px): the bar spans the header; How to use, Pilot notice and Key terms
+   show their icon circle only (set a Tooltip on each button in the designer), Filters keeps its label.
+   Phones (760px and under): bottom tabs (further down). */
+@media (min-width: 761px) {
+  .anvil-role-v2-data-sticky-bar .flow-panel-gutter {
+    justify-content: flex-end !important;
+  }
+}
+@media (min-width: 761px) {
+  /* as wide as its buttons (never wider than the header, so never off the screen);
+     its right edge sits on the header's right edge */
+  .anvil-role-v2-data-sticky-bar {
+    width: max-content !important;
+    max-width: var(--data-bar-width, 100%);
+    left: calc(var(--data-bar-left, 0px) + var(--data-bar-width, 100%)) !important;
+    transform: translate(-100%, -12px);
+  }
+  .anvil-role-v2-data-sticky-bar.is-shown { transform: translate(-100%, 0); }
+}
+@media (min-width: 761px) and (max-width: 1299px) {
+  .anvil-role-v2-data-sticky-bar .v2-bar-how .anvil-m3-button-text,
+  .anvil-role-v2-data-sticky-bar .v2-bar-pilot .anvil-m3-button-text,
+  .anvil-role-v2-data-sticky-bar .v2-bar-terms .anvil-m3-button-text {
+    display: none !important;
+  }
+  .anvil-role-v2-data-sticky-bar .v2-bar-how .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .v2-bar-pilot .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .v2-bar-terms .anvil-m3-button,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-how,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-pilot,
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button.v2-bar-terms {
+    padding: 0 3px !important;      /* just the circle inside the outline */
+  }
+}
+
+/* ---- the filters as a panel under the bar (Filters · N) ---- */
+.fb-floating {
+  position: fixed !important;
+  z-index: 997;                               /* just under the bar (998) */
+  top: var(--fb-float-top, 120px);
+  left: var(--fb-float-left, 0px);
+  width: var(--fb-float-width, 100%);
+  max-height: calc(100vh - var(--fb-float-top, 120px) - 24px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 18px !important;
+  background: #FFFFFF;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(17, 31, 60, 0.28);
+}
+/* boxed look inside the panel (Option 11): each filter an outlined capsule */
+.fb-floating .anvil-role-v2-filter-strip {
+  background: transparent;
+  padding: 0;
+}
+html body .fb-floating button.fb-filter.fb-filter {
+  margin: 3px !important;
+  min-height: 38px;
+  padding: 6px 14px !important;
+  border: 1.5px solid #D9DDE4 !important;
+  border-radius: 19px !important;
+}
+html body .fb-floating button.fb-filter.fb-filter[data-count] {
+  border: 1.5px solid var(--fb-underline, #1F7A82) !important;
+}
+/* the dropdown lists open above the panel and the bar */
+.ae-popover.ae-ms-popover {
+  z-index: 1001 !important;
+}
+
+/* ---- phones: the bar becomes bottom tabs ---- */
+@media (max-width: 760px) {
+  .anvil-role-v2-data-sticky-bar {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 4px 4px calc(6px + env(safe-area-inset-bottom)) !important;
+    border-radius: 16px 16px 0 0 !important;
+    transform: translateY(12px);
+  }
+  .anvil-role-v2-data-sticky-bar.is-shown { transform: none; }
+  .anvil-role-v2-data-sticky-bar { margin-top: 0 !important; }
+  .anvil-role-v2-data-sticky-bar .v2-bar-title { display: none !important; }
+  .anvil-role-v2-data-sticky-bar .flow-panel-gutter {
+    flex-wrap: nowrap !important;
+    justify-content: space-around !important;
+  }
+  .anvil-role-v2-data-sticky-bar .flow-panel-item {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0;
+  }
+  /* each button: icon over a short label, no fill or outline */
+  .anvil-role-v2-data-sticky-bar .anvil-m3-button {
+    flex-direction: column !important;
+    gap: 2px;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 54px !important;
+    padding: 6px 2px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .anvil-role-v2-data-sticky-bar .v2-bar-btn i { width: 30px; height: 30px; border-radius: 15px; font-size: 17px !important; margin: 0 !important; }
+  .anvil-role-v2-data-sticky-bar .flow-panel-item.v2-bar-push { margin-right: 0 !important; }
+
+  /* the filters panel opens as a sheet above the bottom bar */
+  .fb-floating {
+    top: auto !important;
+    bottom: var(--fb-float-bottom, 72px);
+    left: 0 !important;
+    width: 100% !important;
+    max-height: 70vh;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+/* ==========================================================================
+   12. LINKCARD COMPONENT
+   ==========================================================================
+   The LinkCard custom component uses the link-card rules (role v2-link-card, section 8)
+   and adds the class v2-lc in its code. Colours come from the card's properties (set in
+   the designer) through these variables:
+     --lc-circle   circle behind the icon   (empty = a soft tint of the icon colour)
+     --lc-arrow    round arrow              (empty = the title colour)
+     --lc-edge     coloured top edge        (empty = Navy)
+   No new roles. */
+
+/* circle behind the icon: its own colour when set, otherwise a tint of the icon colour */
+.anvil-role-v2-link-card.v2-lc .anvil-m3-link :is(i, svg, .anvil-m3-link-icon):not(:is(i, svg, .anvil-m3-link-icon) *) {
+  background: var(--lc-circle, color-mix(in srgb, currentColor 16%, transparent));
+  border-color: transparent;
+}
+
+/* round arrow: its own colour when set, otherwise the title colour */
+.anvil-role-v2-link-card.v2-lc .anvil-m3-link::after {
+  background: var(--lc-arrow, currentColor);
+}
+
+/* LinkCards: the chart cards' look (coloured top edge, soft shadow, no outline) */
+.anvil-role-v2-link-card.v2-lc.has-edge {
+  border: none;
+  border-top: 5px solid var(--lc-edge, %color:Navy%);
+  box-shadow: 0 4px 18px rgba(24, 44, 86, 0.12);
+}
+.anvil-role-v2-link-card.v2-lc.has-edge:hover {
+  filter: none;
+  box-shadow: 0 6px 22px rgba(24, 44, 86, 0.18);
+}
+
+/* a little lift on hover */
+.anvil-role-v2-link-card.v2-lc { transition: box-shadow .15s ease, transform .15s ease; }
+.anvil-role-v2-link-card.v2-lc:hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .anvil-role-v2-link-card.v2-lc,
+  .anvil-role-v2-link-card.v2-lc:hover { transition: none; transform: none; }
 }

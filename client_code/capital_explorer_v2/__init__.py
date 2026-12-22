@@ -4,13 +4,13 @@ import m3.components as m3
 import anvil.server
 from anvil.js import window
 from ..chart_export import download_chart
-from ..InfoPopupCE import InfoPopupCE
-from ..filter_bar import build_filter_bar
+from ..popup_texts import show_popup       # all popup texts live in popup_texts.py
 from ..data_page import DataPageChrome, strip_title, draw_dot_grid
 from ..ChartCard import ChartCard
 
 
 SURVEY_URL = 'https://redcap.link/comm_energy'
+PAGE_NAME  = 'Capital Explorer'      # used in download file names
 
 # Every chart sits in a ChartCard. Type the chart's name in the card's "chart" property.
 # The names come from get_all_capital_charts (server_code/Cap_Explorer.py):
@@ -27,6 +27,30 @@ TIGHTEN_TOP = {'stacked_bar', 'time_chart', 'box_plot', 'bottleneck_chart', 'alt
 # Example: HIDE_TITLE = {'treemap'}
 HIDE_TITLE = set()
 
+# Download height for each chart (all downloads are 1100 wide). Charts not listed use
+# 650. Make a number bigger if a download looks squashed, smaller if it looks stretched.
+EXPORT_HEIGHTS = {
+  'sankey':            720,
+  'treemap':           700,
+  'scale_pies':        440,
+  'stacked_bar':       700,
+  'time_chart':        450,
+  'box_plot':          600,
+  'bottleneck_chart':  420,
+  'alt_financing_bar': 720,
+}
+
+# Charts that show their own count ("Out of 25 responses ..."): the download leaves out
+# the "Based on 82 of 86 projects" line so the two numbers don't clash
+OWN_COUNT_CHARTS = {'bottleneck_chart', 'alt_financing_bar'}
+
+# Charts with dollar amounts: only these say "All amounts in CAD" in the download
+MONEY_CHARTS = {'sankey', 'treemap', 'scale_pies', 'stacked_bar', 'box_plot'}
+
+# Treemap download: tiles smaller than this share are listed under the chart, because
+# they are too small to carry a label and a picture has no hover
+TREEMAP_LIST_BELOW = 0.035
+
 class capital_explorer_v2(capital_explorer_v2Template):
 
   # ==================== INITIALISATION ====================
@@ -37,10 +61,12 @@ class capital_explorer_v2(capital_explorer_v2Template):
     self._filters_loaded = False
     self._load_id = 0
     self._titles = {}          # chart key -> Plotly title, used for downloads
+    self._project_note = ''    # 'Based on 42 of 86 projects ...', used for downloads
+    self._figs = {}            # chart key -> figure, used for downloads
     self._dots_drawn = False
 
-    self.filters = build_filter_bar(
-      self.filter_bar,
+    # FilterBar component (designer name: filter_bar); same filters, new look
+    self.filters = self.filter_bar.setup(
       on_apply=self.apply_filters,
       defaults={'project_scale': [
         "Micro (< $100K)", "Small ($100K-$1M)", "Medium ($1M-$5M)",
@@ -49,6 +75,11 @@ class capital_explorer_v2(capital_explorer_v2Template):
     )
 
     self.chrome = DataPageChrome(self.header_card, self.header_bar, self.sticky_bar)
+    # DataPageBar component (designer name: sticky_bar): Filters · N + the info buttons
+    self.sticky_bar.connect(self.filter_bar)
+    self.sticky_bar.set_event_handler('x-how-click',   self.info_btn_click)
+    self.sticky_bar.set_event_handler('x-pilot-click', self.pilot_btn_click)
+    self.sticky_bar.set_event_handler('x-terms-click', self.terms_btn_click)
     self._cards = self._find_cards()
 
     # Read more and Download for every card are wired here, nothing to set in the designer
@@ -130,6 +161,7 @@ class capital_explorer_v2(capital_explorer_v2Template):
     if load_id != self._load_id:
       return                       # a newer change started while this one loaded
     self.filters.show_count(all_charts)
+    self._project_note = self._make_project_note(all_charts)
 
     for name in self._cards:
       if name not in all_charts:
@@ -147,6 +179,7 @@ class capital_explorer_v2(capital_explorer_v2Template):
           self._titles[key] = fig.layout.title.text or ''   # used for the download banner
         except Exception:
           self._titles[key] = ''
+      self._figs[key] = fig
       card.figure = fig            # the card keeps the view the reader picked
 
     self._draw_add_card(all_charts.get('total_projects'))
@@ -166,27 +199,13 @@ class capital_explorer_v2(capital_explorer_v2Template):
   # The full header and the compact bar use the same three handlers.
 
   def info_btn_click(self, **event_args):
-    alert(
-      content=InfoPopupCE(),
-      title="How to use this page",
-      large=True,
-      buttons=[("Close", None)],
-    )
+    show_popup('how_to_ce')
 
   def pilot_btn_click(self, **event_args):
-    self._popup("Pilot dataset notice", self.pilot_notice_text)
+    show_popup('pilot')
 
   def terms_btn_click(self, **event_args):
-    self._popup("Key terms used on this page", self.key_terms_text)
-
-  def _popup(self, title, component):
-    """Show a text component kept in the hidden 'parked' panel in a popup."""
-    try:
-      component.remove_from_parent()
-    except Exception:
-      pass
-    component.visible = True
-    alert(content=component, title=title, large=True, buttons=[("Close", None)])
+    show_popup('terms_ce')
 
   def add_project_click(self, **event_args):
     window.open(SURVEY_URL, '_blank')
@@ -194,13 +213,67 @@ class capital_explorer_v2(capital_explorer_v2Template):
   # ==================== DOWNLOADS ====================
 
   def _download_chart(self, chart_key):
-    """Called by each card's Download button (wired in __init__)."""
+    """Called by each card's Download button (wired in __init__).
+    Image title = the card's heading; the chart's own title goes underneath."""
     card = self._cards[chart_key]
+    chart_title = self._titles.get(chart_key) or ''
     download_chart(
       plot_component=card.plot,
       chart_key=chart_key,
       active_filters=self._get_active_filters(),
       server_callable='export_capital_chart',
       button=card.download_btn,
-      chart_title=self._titles.get(chart_key),
+      chart_title=card.title or chart_title,
+      chart_subtitle=chart_title if card.title else '',
+      view=self._view_label(card),
+      project_note='' if chart_key in OWN_COUNT_CHARTS else self._project_note,
+      page_name=PAGE_NAME,
+      # charts with nothing above the plot: almost no top margin once the title is gone
+      top_margin=SMALL_TOP_MARGIN if chart_key in TIGHTEN_TOP | {'treemap'} else None,
+      export_height=EXPORT_HEIGHTS.get(chart_key),
+      currency=chart_key in MONEY_CHARTS,
+      footnote=self._treemap_note(card) if chart_key == 'treemap' else None,
     )
+
+  def _treemap_note(self, card):
+    """'Not labelled: Other grants 2% · Lending-based 1% ...' for the treemap download.
+    Uses the shares the chart already shows (no survey rows)."""
+    try:
+      fig = self._figs.get('treemap')
+      trace = fig.data[card.selected_view if len(fig.data) > 1 else 0]
+      parents, values = list(trace.parents), list(trace.values)
+      labels = [str(l).replace('<br>', ' ') for l in trace.labels]
+      total = sum(v for p, v in zip(parents, values) if not p)
+      if not total:
+        return ''
+      small = []
+      for label, p, v in zip(labels, parents, values):
+        share = v / total
+        if p and label and share < TREEMAP_LIST_BELOW:
+          small.append((share, f'{label} {share:.0%}' if share >= 0.005 else f'{label} <1%'))
+      small.sort(key=lambda x: -x[0])
+      if not small:
+        return ''
+      return 'Smaller items: ' + '  ·  '.join(t for _, t in small)
+    except Exception as e:
+      print(f"Treemap note skipped: {e}")
+      return ''
+
+  def _view_label(self, card):
+    """Name of the view showing on a card with view buttons, else ''."""
+    labels = [v.strip() for v in (card.views or '').split(',') if v.strip()]
+    if len(labels) > 1 and 0 <= card.selected_view < len(labels):
+      return labels[card.selected_view]
+    return ''
+
+  def _make_project_note(self, charts):
+    """Line for the download image, from the same counts as the line under the filters."""
+    if charts.get('no_results'):
+      return ''
+    n, total = charts.get('project_count'), charts.get('total_projects')
+    if n is None:
+      return ''
+    noun = 'project' if n == 1 else 'projects'
+    if total and not charts.get('anon_excluded'):
+      return f'Based on {n} of {total} projects in the pilot dataset'
+    return f'Based on {n} {noun} in the pilot dataset'

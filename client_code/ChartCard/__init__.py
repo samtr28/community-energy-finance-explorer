@@ -32,7 +32,10 @@ class ChartCard(ChartCardTemplate):
     layout             side (text left, chart right) or stacked (text on top, chart below)
     text_width         side layout only: width of the text column in % (e.g. 33)
     views              view button labels, separated by commas, e.g. By Project Count, By Dollar Amount
-    view_colour        colour of the selected view button (empty = Navy)
+    view_colour        background of the selected view button (empty = Navy)
+    view_text_colour   text of the view buttons (empty = White on the selected button,
+                       view_colour on the others). Set it for a light view_colour,
+                       e.g. view_colour Navy Lightest 2 + view_text_colour Navy.
     show_download      show the Download button
     phone_scroll       on phones, keep the chart 720px wide and scroll sideways (for wide
                        charts like the Sankey); off = the chart shrinks to the phone's width
@@ -43,6 +46,20 @@ class ChartCard(ChartCardTemplate):
     download_colour    Download text + icon  (empty = as designed)
     note_colour        note colour           (empty = as designed)
     note_background    note box colour       (empty = as designed)
+
+  Optional link card at the bottom of the card (a LinkCard named footer_link inside
+  ChartCard):
+    show_footer          show the link card (off = hidden, whatever else is filled in)
+    footer_title         its title (e.g. Project explorer)
+    footer_description   its description
+    footer_icon          its icon (e.g. mi:map)
+    footer_url           web address to open in a new tab; empty = the footer_click event
+    footer_background, footer_title_colour, footer_icon_colour, footer_text_colour,
+    footer_edge_colour, footer_circle_colour,
+    footer_arrow_colour  its colours (empty = LinkCard's defaults)
+    footer_background_opacity  how strong footer_background is, 0-100 % (empty or 100 = solid)
+  Event:
+    footer_click         the footer link was clicked (when footer_url is empty)
 
   Used from the page's code:
     card.figure = fig          draws the chart (keeps the view the reader picked)
@@ -74,11 +91,18 @@ class ChartCard(ChartCardTemplate):
     self._note_moved = False
     self._views = ''
     self._view_colour = ''
+    self._view_text_colour = ''
     self._show_download = True
     self._phone_scroll = False
     self._colours = {'card_background': '', 'title_colour': '', 'text_colour': '',
                      'link_colour': '', 'download_colour': '', 'note_colour': '',
                      'note_background': ''}
+    self._show_footer = False
+    self._footer_opacity = 100
+    self._footer = {'footer_title': '', 'footer_description': '', 'footer_icon': '',
+                    'footer_url': '', 'footer_background': '', 'footer_title_colour': '',
+                    'footer_icon_colour': '', 'footer_text_colour': '', 'footer_edge_colour': '',
+                    'footer_circle_colour': '', 'footer_arrow_colour': ''}
     self._designed = None          # colours as set inside ChartCard, used when a property is empty
     self.selected_view = 0
     self._view_buttons = []
@@ -96,9 +120,69 @@ class ChartCard(ChartCardTemplate):
       'note_colour':     self.note_text.foreground,
       'note_background': self._note_box().background_color if self._note_box() else '',
     }
+    footer = getattr(self, 'footer_link', None)
+    if footer is not None:
+      footer.set_event_handler('click', lambda **e: self.raise_event('footer_click'))
     self._update_all()
 
   # ==================== PROPERTIES ====================
+
+  def _footer_prop(name):
+    return property(lambda self: self._footer[name],
+                    lambda self, v: (self._footer.__setitem__(name, v or ''), self._update_footer()))
+  footer_title         = _footer_prop('footer_title')
+  footer_description   = _footer_prop('footer_description')
+  footer_icon          = _footer_prop('footer_icon')
+  footer_url           = _footer_prop('footer_url')
+  footer_background    = _footer_prop('footer_background')
+  footer_title_colour  = _footer_prop('footer_title_colour')
+  footer_icon_colour   = _footer_prop('footer_icon_colour')
+  footer_text_colour   = _footer_prop('footer_text_colour')
+  footer_edge_colour   = _footer_prop('footer_edge_colour')
+  footer_circle_colour = _footer_prop('footer_circle_colour')
+  footer_arrow_colour  = _footer_prop('footer_arrow_colour')
+  del _footer_prop
+
+  @property
+  def footer_background_opacity(self): return self._footer_opacity
+  @footer_background_opacity.setter
+  def footer_background_opacity(self, value):
+    self._footer_opacity = value
+    self._update_footer()
+
+  @property
+  def show_footer(self): return self._show_footer
+  @show_footer.setter
+  def show_footer(self, value):
+    self._show_footer = bool(value)
+    self._update_footer()
+
+  def _update_footer(self):
+    """Show the link card at the bottom when show_footer is on, and pass its settings on."""
+    if not self._ready:
+      return
+    footer = getattr(self, 'footer_link', None)
+    if footer is None:
+      return
+    try:
+      f = self._footer
+      footer.visible = self._show_footer
+      if not self._show_footer:
+        return
+      footer.title = f['footer_title']
+      footer.description = f['footer_description']
+      footer.icon = f['footer_icon'] or 'mi:arrow_forward'
+      footer.url = f['footer_url']
+      footer.card_background = f['footer_background']
+      footer.background_opacity = self._footer_opacity if self._footer_opacity not in (None, '') else 100
+      footer.title_colour = f['footer_title_colour']
+      footer.icon_colour = f['footer_icon_colour']
+      footer.text_colour = f['footer_text_colour']
+      footer.edge_colour = f['footer_edge_colour']
+      footer.circle_colour = f['footer_circle_colour']
+      footer.arrow_colour = f['footer_arrow_colour']
+    except Exception as e:
+      print(f"ChartCard footer link skipped: {e}")
 
   @property
   def title(self): return self._title
@@ -185,6 +269,13 @@ class ChartCard(ChartCardTemplate):
   @view_colour.setter
   def view_colour(self, value):
     self._view_colour = value or ''
+    self._style_views()
+
+  @property
+  def view_text_colour(self): return self._view_text_colour
+  @view_text_colour.setter
+  def view_text_colour(self, value):
+    self._view_text_colour = value or ''
     self._style_views()
 
   @property
@@ -291,6 +382,7 @@ class ChartCard(ChartCardTemplate):
     self._update_look()
     self._update_colours()
     self._build_views()
+    self._update_footer()
 
   def _update_text(self):
     if not self._ready:
@@ -402,11 +494,13 @@ class ChartCard(ChartCardTemplate):
 
   def _style_views(self):
     colour = self._view_colour or 'theme:Navy'
+    text   = self._view_text_colour
     for i, btn in enumerate(self._view_buttons):
       on = (i == self.selected_view)
       btn.appearance       = 'filled' if on else 'outlined'
       btn.background_color = colour if on else ''
-      btn.text_color       = 'theme:White' if on else colour
+      btn.text_color       = (text or 'theme:White') if on else (text or colour)
+      btn.bold             = on          # the selected view is bold
 
   def _view_clicked(self, index):
     self.selected_view = index

@@ -12,7 +12,16 @@ lollipop_chart (key)     : Governance bottlenecks, split by single vs multiple o
 all_financing_heatmap    : Count of responses where owner category + financing co-occur.
 collaboration_heatmap    : How often owner categories co-occur on multi-owner projects.
 single_owner_breakdown   : Single-owner projects by category, stacked by owner type.
-multi_owner_semicircles  : Per-project semicircle of owners, shaded by owner type.
+multi_owner_semicircles  : Grid of donuts, one per shared-ownership project (key name kept).
+
+Look and feel updated 2026-12-21: brand colours per owner category (config.py
+CATEGORY_COLOUR_SCHEME), text colour chosen per slice/tile, treemap hides labels too small
+to read, scale pies match the Capital Explorer pies, stake sizes are horizontal stacked bars,
+the single-owner chart is the original stacked bar (brand colours by size),
+stake sizes are "own it or share it" bars with a sentence per category, the co-occurrence
+charts are heatmaps in owner category colours with totals in the margins (views: projects /
+% of category), with each category's top 3 in bold. No chart sets its own height: every
+card's height is set in the designer (plot_height); charts fit whatever height they get.
 
 Key fixes vs previous version
 ------------------------------
@@ -60,6 +69,28 @@ from .Filtering import apply_privacy, blank_result
 
 # ==================== UTILITY FUNCTIONS ====================
 
+def _wrap_label(text, width=16):
+  """Wrap a name at spaces and after slashes only, never inside a word:
+  'Not-for-profit organization/society' -> 'Not-for-profit<br>organization/<br>society'."""
+  pieces = []
+  for word in str(text).split():
+    parts = word.split('/')
+    for k, p in enumerate(parts):
+      pieces.append((p + '/' if k < len(parts) - 1 else p, k < len(parts) - 1))
+  lines, line, glue = [], '', ''
+  for piece, ends_slash in pieces:
+    candidate = line + glue + piece if line else piece
+    if line and len(candidate) > width:
+      lines.append(line)
+      line = piece
+    else:
+      line = candidate
+    glue = '' if ends_slash else ' '
+  if line:
+    lines.append(line)
+  return '<br>'.join(lines)
+
+
 def wrap_text(text, width=15):
   return '<br>'.join(textwrap.wrap(str(text), width=width))
 
@@ -85,9 +116,295 @@ _FALLBACK_SCHEME = {'base': '#808080', 'shades': ['#808080']}
 
 
 def _cat_colour(cat):
-  """Return the base hex colour for an owner_category, never raising KeyError."""
+  """The colour for an owner category as a whole: its brand colour ('base' in
+  config.CATEGORY_COLOUR_SCHEME, e.g. Indigenous = yellow #F5AA1C). Never raises KeyError."""
   scheme = CATEGORY_COLOUR_SCHEME.get(cat) or _FALLBACK_SCHEME
-  return scheme.get('base', '#808080')
+  tints = scheme.get('tints') or []
+  return scheme.get('base') or (tints[0] if tints else '#808080')
+
+
+# ==================== LOOK AND FEEL HELPERS (2026-12-21) ====================
+
+LIGHT_TEXT = '#FFFFFF'
+NEUTRAL_CELL = '#F3F5F7'          # Supporting Neutral 2: empty heatmap cells
+HEAT_SCALE = [                    # brand "low to high" teal scale
+  [0.0, '#CFEFF1'], [0.2, '#9FDFE3'], [0.4, '#6FCFD5'], [0.6, '#3FBFC7'],
+  [0.8, '#0FAFB9'], [1.0, '#0A7A83'],
+]
+
+
+def text_on(hex_colour):
+  """Dark navy text on light colours, white on dark ones."""
+  try:
+    h = hex_colour.lstrip('#')
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return FONT_COLOR if (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 else LIGHT_TEXT
+  except Exception:
+    return LIGHT_TEXT
+
+
+def _heat_colour(frac):
+  """The colour HEAT_SCALE gives a value at `frac` (0-1), for picking the number's colour."""
+  frac = max(0.0, min(1.0, frac))
+  for (f0, c0), (f1, c1) in zip(HEAT_SCALE, HEAT_SCALE[1:]):
+    if frac <= f1:
+      t = 0 if f1 == f0 else (frac - f0) / (f1 - f0)
+      a = [int(c0[i:i+2], 16) for i in (1, 3, 5)]
+      b = [int(c1[i:i+2], 16) for i in (1, 3, 5)]
+      return '#' + ''.join(f'{int(x + (y - x) * t):02x}' for x, y in zip(a, b))
+  return HEAT_SCALE[-1][1]
+
+
+def _colours_by_size(df, value_col):
+  """Owner-type colours in order of size inside each category: the biggest type gets the
+  brand colour, then each smaller type a lighter tint (config.py). The darkest tint is
+  kept for the category itself. More types than tints: the lightest one repeats.
+  df: rows with owner_type, owner_category and value_col."""
+  out = {}
+  for cat, part in df.groupby('owner_category'):
+    order = (part.groupby('owner_type')[value_col].sum()
+             .sort_values(ascending=False).index.tolist())
+    scheme = CATEGORY_COLOUR_SCHEME.get(cat) or CATEGORY_COLOUR_SCHEME.get('Other / Unknown') or {}
+    tints = scheme.get('tints') or [scheme.get('base', '#9A928C')]
+    type_tints = [tints[k] for k in (1, 0, 2, 3, 4) if k < len(tints)] or tints   # brand, dark, lighter
+    for k, t in enumerate(order):
+      out[t] = type_tints[min(k, len(type_tints) - 1)]
+  return out
+
+
+def _category_legend(fig, cats):
+  """One legend entry per owner category, in its brand colour, under the chart."""
+  for cat in cats:
+    fig.add_trace(go.Scatter(
+      x=[None], y=[None], mode='markers',
+      marker=dict(size=12, color=_cat_colour(cat), symbol='square'),
+      name=cat, showlegend=True, hoverinfo='skip',
+    ))
+
+
+def _column_name(cat):
+  """Owner category name for a narrow column: one word per line, and a hyphenated word
+  breaks after its hyphen ('Community-based' -> 'Community-<br>based')."""
+  words = []
+  for w in str(cat).split():
+    words.append(w.replace('-', '-<br>') if len(w) > 10 else w)
+  return '<br>'.join(words)
+
+
+def _co_occurrence_heatmap(pairs_df, row_col, row_title_width, title, hover_noun):
+  """
+  Heatmap in owner category colours, with totals in the margins.
+    - rows = row_col values (financing mechanism / objective), most common first;
+      columns = owner categories, named across the top.
+    - each column is shaded in its own category's colours (light = few, dark = many);
+      empty cells are light grey. The number (or %) is written in each cell.
+    - top margin: a bar per category = survey responses of that category in the chart;
+      right margin: a grey bar per row = responses that reported that mechanism / objective.
+    - cells show the % of that owner category's responses (no view buttons: leave the
+      card's views property empty). The hover adds the count, e.g. "1 of 4 responses (25%)".
+  Counts are survey responses (record_id), so a portfolio reported once counts once.
+  Columns sit at numeric x positions 0, 1, 2 … named with tick text: a heatmap on a
+  category axis puts its coloured cells in the wrong column when there's one trace per column.
+    - the top 3 cells of each column are bold (ties included).
+  layout.meta: margin_t / margin_b = margins re-applied after apply_display_template (which
+  resets the top margin), so the title and the column names never overlap.
+  The height comes from the card's plot_height in the designer; rows share it evenly.
+  """
+  TOP_PX, MARGIN_T = 64, 78         # top margin bars + values / title + column names above them
+  MARGIN_GREY = '#A3ABBB'
+  noun = hover_noun or 'responses'
+
+  count_data = (
+    pairs_df.groupby(['owner_category', row_col])['record_id']
+      .nunique().reset_index(name='count')
+  )
+  present = list(count_data['owner_category'].unique())
+  owner_order = [c for c in CATEGORY_ORDER_OWNERS + ['Other'] if c in present]
+  owner_order += [c for c in present if c not in owner_order]
+  row_order = (pairs_df.groupby(row_col)['record_id'].nunique()
+               .sort_values(ascending=False).index.tolist())
+  # row names wrap at spaces and after slashes, up to 3 lines, never cut off
+  row_labels = [_wrap_label(r, row_title_width) for r in row_order]
+  most_lines = max((l.count('<br>') + 1 for l in row_labels), default=1)
+  ROW_PX = {1: 32, 2: 40}.get(most_lines, 52)
+  pivot = (count_data.pivot_table(index=row_col, columns='owner_category', values='count', fill_value=0)
+           .reindex(index=row_order, columns=owner_order, fill_value=0))
+  cat_total = pairs_df.groupby('owner_category')['record_id'].nunique().reindex(owner_order, fill_value=0)
+  row_total = pairs_df.groupby(row_col)['record_id'].nunique().reindex(row_order, fill_value=0)
+  n_rows, n_cols = len(row_order), len(owner_order)
+  xs = list(range(n_cols))
+
+  top_share = TOP_PX / (TOP_PX + ROW_PX * n_rows)
+  fig = make_subplots(rows=2, cols=2, shared_xaxes=True, shared_yaxes=True,
+                      column_widths=[0.85, 0.15], row_heights=[top_share, 1 - top_share],
+                      horizontal_spacing=0.015, vertical_spacing=0.01)
+
+  def _mix(hex_a, hex_b, t):                 # t=0 -> a, t=1 -> b
+    a = [int(hex_a[k:k + 2], 16) for k in (1, 3, 5)]
+    b = [int(hex_b[k:k + 2], 16) for k in (1, 3, 5)]
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(a, b))
+
+  def scale_for(cat):
+    """0% = grey; then from almost white to very dark in the category's family, over
+    0-100% of its responses. The extra light and extra dark ends widen the range, so
+    e.g. 9% and 36% look clearly different."""
+    tints = (CATEGORY_COLOUR_SCHEME.get(cat) or {}).get('tints') or [_cat_colour(cat)]
+    light_to_dark = ([_mix(tints[-1], '#FFFFFF', 0.55)] + list(reversed(tints))
+                     + [_mix(tints[0], '#000000', 0.35)])
+    steps = [[0.0, NEUTRAL_CELL]]
+    for k, colour in enumerate(light_to_dark):
+      steps.append([max(0.0001, k / (len(light_to_dark) - 1)), colour])
+    return steps
+
+  # rank of each cell in its column (1 = most common; ties share a rank, so a column can
+  # mark more than 3 cells when there are ties). Only ranks 1-3 are marked.
+  rank = {}
+  for cat in owner_order:
+    col = pivot[cat]
+    for r in row_order:
+      if col[r] > 0:
+        rank[(cat, r)] = 1 + int((col > col[r]).sum())
+
+  for i, cat in enumerate(owner_order):
+      counts = [int(pivot.loc[r, cat]) for r in row_order]
+      denom = int(cat_total[cat]) or 1
+      shares = [c / denom for c in counts]
+      z = [[s] for s in shares]
+      text = [[(f'<b>{s:.0%}</b>' if rank.get((cat, r), 9) <= 3 else f'{s:.0%}') if c else '']
+              for r, s, c in zip(row_order, shares, counts)]
+      custom = [[c, f'{s:.0%}', denom] for c, s in zip(counts, shares)]
+      fig.add_trace(go.Heatmap(
+        z=z, x0=i, dx=1, y=row_labels, text=text, texttemplate='%{text}',
+        textfont=dict(family=FONT_FAMILY, size=FONT_SIZE),
+        customdata=[[row] for row in custom],
+        hovertemplate=('<b>%{y}</b><br>' + cat + ': %{customdata[0]} of %{customdata[2]} '
+                       + noun + ' (%{customdata[1]})<extra></extra>'),
+        colorscale=scale_for(cat), zmin=0, zmax=1, showscale=False, xgap=3, ygap=3,
+      ), row=2, col=1)
+
+  margin_b = 10
+
+  # top margin: responses per owner category (always shown)
+  fig.add_trace(go.Bar(
+    x=xs, y=list(cat_total.values), marker_color=[_cat_colour(c) for c in owner_order],
+    text=[f'{int(v)}' for v in cat_total.values], textposition='outside', cliponaxis=False,
+    textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR), width=0.35,
+    customdata=owner_order,
+    hovertemplate='<b>%{customdata}</b><br>%{y} ' + noun + '<extra></extra>', showlegend=False,
+  ), row=1, col=1)
+  # right margin: responses per row (always shown)
+  fig.add_trace(go.Bar(
+    y=row_labels, x=list(row_total.values), orientation='h', marker_color=MARGIN_GREY,
+    text=[f'{int(v)}' for v in row_total.values], textposition='outside', cliponaxis=False,
+    textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR), width=0.5,
+    hovertemplate='<b>%{y}</b><br>%{x} ' + noun + ' in all<extra></extra>', showlegend=False,
+  ), row=2, col=2)
+  # small grey header over the right margin
+  fig.add_annotation(text=f'All<br>{noun}', xref='x4 domain', x=0, xanchor='left', align='left',
+                     yref='paper', y=1 - top_share + 0.005, yanchor='bottom', showarrow=False,
+                     font=dict(family=FONT_FAMILY, size=FONT_SIZE, color='#465578'))
+
+  fig.update_layout(
+    title=dict(text=title),
+    plot_bgcolor='#FFFFFF',
+    margin=dict(l=0, r=10, b=margin_b, t=MARGIN_T),
+    font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
+    meta={'margin_t': MARGIN_T, 'margin_b': margin_b},
+  )
+  # top bars: category names above them (wrapped), no axis lines
+  fig.update_xaxes(row=1, col=1, side='top', showticklabels=True, tickangle=0, showgrid=False,
+                   zeroline=False, fixedrange=True, range=[-0.5, n_cols - 0.5],
+                   tickmode='array', tickvals=xs, ticktext=[_wrap_label(c, 16) for c in owner_order],
+                   tickfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR))
+  fig.update_yaxes(row=1, col=1, visible=False, fixedrange=True,
+                   range=[0, max(cat_total.max(), 1) * 1.45])
+  # heatmap: row names on the left, no column names (they are on the top bars)
+  fig.update_xaxes(row=2, col=1, showticklabels=False, showgrid=False, zeroline=False,
+                   fixedrange=True, range=[-0.5, n_cols - 0.5])
+  fig.update_yaxes(row=2, col=1, autorange='reversed', showgrid=False, fixedrange=True,
+                   automargin=True, type='category',
+                   tickfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR))
+  # right bars: no axes
+  fig.update_xaxes(row=2, col=2, visible=False, fixedrange=True,
+                   range=[0, max(row_total.max(), 1) * 1.6])
+  fig.update_xaxes(row=1, col=2, visible=False)
+  fig.update_yaxes(row=1, col=2, visible=False)
+  return fig
+
+
+def _top_three_chart(pairs_df, row_col, title, item_width=34):
+  """
+  "Top 3 per owner category": a small panel per owner category (2 per line, sized for a
+  half-width card) listing its three most common mechanisms / objectives, as bars of the %
+  of that category's survey responses
+  that reported each one, in the category's colour, with the % at the end.
+  """
+  COLS, PANEL_PX, STEP = 2, 230, 1.5     # STEP = space between items (bar + 2-line name)
+  cats = [c for c in CATEGORY_ORDER_OWNERS + ['Other'] if c in pairs_df['owner_category'].unique()]
+  if not cats:
+    fig = go.Figure()
+    fig.update_layout(title=dict(text='No data available'))
+    return fig
+  rows_n = math.ceil(len(cats) / COLS)
+  fig = make_subplots(rows=rows_n, cols=COLS, subplot_titles=cats,
+                      horizontal_spacing=0.06, vertical_spacing=0.28 / rows_n)
+  for ann, cat in zip(fig.layout.annotations, cats):          # titles in the category colour
+    ann.font = dict(family=FONT_FAMILY, size=FONT_SIZE, color=_cat_colour(cat))
+    ann.text = f'<b>{cat}</b>'
+    ann.x, ann.xanchor = ann.x - ((1 - 0.06 * (COLS - 1)) / COLS) / 2, 'left'
+  BAR_W = 0.42
+  for i, cat in enumerate(cats):
+    part  = pairs_df[pairs_df['owner_category'] == cat]
+    denom = part['record_id'].nunique() or 1
+    top   = (part.groupby(row_col)['record_id'].nunique()
+             .sort_values(ascending=False).head(3))
+    shares = [v / denom * 100 for v in top.values]
+    ys = [(2 - k) * STEP for k in range(len(shares))]   # first item at the top
+    k_sub = i + 1
+    xref = 'x' if k_sub == 1 else f'x{k_sub}'
+    yref = 'y' if k_sub == 1 else f'y{k_sub}'
+    fig.add_trace(go.Bar(
+      y=ys, x=shares, orientation='h', marker_color=_cat_colour(cat), width=BAR_W,
+      text=[f'{s:.0f}%' for s in shares], textposition='outside', cliponaxis=False,
+      textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
+      customdata=[[str(n), int(v)] for n, v in zip(top.index, top.values)],
+      hovertemplate=('<b>%{customdata[0]}</b><br>%{x:.0f}% of ' + cat.lower()
+                     + ' responses (%{customdata[1]})<extra></extra>'),
+      showlegend=False,
+    ), row=i // COLS + 1, col=i % COLS + 1)
+    for y, name in zip(ys, top.index):                  # name above its bar
+      lines = _wrap_label(name, item_width).split('<br>')     # whole words, up to 2 lines
+      if len(lines) > 2:
+        lines = [lines[0], (' '.join(lines[1:]))[:item_width - 1].rstrip() + '…']
+      fig.add_annotation(text='<br>'.join(lines), align='left',
+                         xref=xref, x=0, xanchor='left', yref=yref, y=y + BAR_W / 2,
+                         yanchor='bottom', yshift=2, showarrow=False,
+                         font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR))
+  fig.update_xaxes(visible=False, range=[0, 120], fixedrange=True)
+  fig.update_yaxes(visible=False, range=[-0.4, 2 * STEP + 1.2], fixedrange=True)
+  fig.update_layout(title=dict(text=title, x=0, xanchor='left', yref='container', y=1,
+                               yanchor='top', pad=dict(t=8)),
+                    margin=dict(l=0, r=0, t=80, b=0),
+                    )
+  return fig
+
+
+def _fit_name(name, chars, max_lines=2):
+  """Wrap to lines of about `chars` characters, at most max_lines; longer is cut with '…'."""
+  chars = max(6, int(chars))
+  lines = textwrap.wrap(str(name), width=chars, break_long_words=False) or ['']
+  if len(lines) > max_lines:
+    rest = ' '.join(lines[max_lines - 1:])
+    lines = lines[:max_lines - 1] + [rest[:max(1, chars - 1)].rstrip() + '…']
+  return '<br>'.join(lines)
+
+
+def fit_text(text, width):
+  """One line if it fits in `width` characters, otherwise two (the hover has it all)."""
+  lines = textwrap.wrap(str(text), width=width) or ['']
+  if len(lines) > 2:
+    lines = [lines[0], ' '.join(lines[1:])[:width - 1].rstrip() + '…']
+  return '<br>'.join(lines)
 
 
 # ==================== DATA PROCESSING ====================
@@ -187,6 +504,12 @@ def get_all_ownership_charts(**filters):
       result[k] = v   # no template — figure manages its own styling
     else:
       result[k] = apply_display_template(v)
+      meta = result[k].layout.meta
+      if isinstance(meta, dict):       # charts that need their own margins (see _co_occurrence_heatmap)
+        if meta.get('margin_t') is not None:
+          result[k].layout.margin.t = meta['margin_t']
+        if meta.get('margin_b') is not None:
+          result[k].layout.margin.b = meta['margin_b']
   result.update(summary)
   return result
 
@@ -194,6 +517,14 @@ def get_all_ownership_charts(**filters):
 # ==================== CHART CREATION ====================
 
 def create_ownership_treemap_internal(df_owners):
+  """
+  Ownership value (owner % x project cost) by owner category > owner type.
+  Brand colours per category (config.CATEGORY_COLOUR_SCHEME); text dark or white to suit
+  each tile. Labels too small to read are hidden (they stay in the hover, and the page
+  lists them under the chart in downloads).
+  """
+  HIDE_BELOW = 0.015        # tiles under 1.5% of the total show no label (hover has it;
+                            # downloads list them under the chart). Others shrink to fit.
   df_val = df_owners.copy()
   df_val['owner_percent'] = pd.to_numeric(df_val['owner_percent'], errors='coerce')
   df_val['total_cost']    = pd.to_numeric(df_val['total_cost'],    errors='coerce')
@@ -206,43 +537,64 @@ def create_ownership_treemap_internal(df_owners):
     return fig
 
   value_data   = df_val.groupby(['owner_type', 'owner_category'], as_index=False)['ownership_value'].sum()
-  owner_colors = get_owner_type_colors_categorical(_owner_type_category_pairs(df_owners))
+  value_data   = value_data.sort_values('ownership_value', ascending=False)
+  owner_colors = _colours_by_size(value_data, 'ownership_value')   # biggest = brand colour
   cat_totals   = value_data.groupby('owner_category')['ownership_value'].sum()
+  grand_total  = cat_totals.sum() or 1
+  cat_rank     = {c: i for i, c in enumerate(CATEGORY_ORDER_OWNERS)}
 
-  ids_list, labels, parents, values, colors_list = [], [], [], [], []
+  ids_list, labels, parents, values, colors_list, templates = [], [], [], [], [], []
 
-  # Category (root) nodes — ID prefixed so 'Other' category ≠ 'Other' type
-  for cat, total in cat_totals.items():
+  # Category (root) nodes, in the standard category order
+  for cat in sorted(cat_totals.index, key=lambda c: cat_rank.get(c, 99)):
     ids_list.append(f'cat::{cat}')
-    labels.append(cat)
+    # category header: name and its share of the total, in bold. Plotly draws a header from
+    # the node's label (not its texttemplate), so the text goes in the label itself.
+    labels.append(f'<b>{cat} · {cat_totals[cat] / grand_total:.0%}</b>')
     parents.append('')
-    values.append(total)
+    values.append(cat_totals[cat])
     colors_list.append(_cat_colour(cat))
+    templates.append('%{label}')
 
-    # Owner-type (leaf) nodes — parent references the category ID above
+  # Owner-type (leaf) nodes: name + share of the whole
   for _, row in value_data.iterrows():
     ids_list.append(f'type::{row["owner_category"]}::{row["owner_type"]}')
-    labels.append(wrap_text(row['owner_type'], width=20))
+    labels.append(_wrap_label(row['owner_type'], 16))
     parents.append(f'cat::{row["owner_category"]}')
     values.append(row['ownership_value'])
-    colors_list.append(owner_colors.get(row['owner_type'], '#808080'))
+    colors_list.append(owner_colors.get(row['owner_type'], '#9A928C'))
+    templates.append('%{label}<br><b>%{percentRoot:.1%}</b>'
+                     if row['ownership_value'] / grand_total >= HIDE_BELOW else '')
 
   fig = go.Figure(go.Treemap(
     ids=ids_list,
     labels=labels, parents=parents, values=values,
-    branchvalues='total',
-    texttemplate='<b>%{label}</b><br>%{percentRoot:.1%}',
-    hovertemplate='<b>%{label}</b><br>$%{value:,.0f}<extra></extra>',
+    branchvalues='total', sort=True,
+    texttemplate=templates,
+    textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=[text_on(c) for c in colors_list]),
+    textposition='top left',
+    hovertemplate='<b>%{label}</b><br>$%{value:,.0f} CAD<br>%{percentRoot:.1%} of all<extra></extra>',
     marker=dict(colors=colors_list, line=dict(width=2, color='white')),
+    tiling=dict(pad=3),
+    pathbar=dict(visible=False),
   ))
   fig.update_layout(
-    title=dict(text='Ownership Value by Owner Category in Canadian Community Energy Projects'),
-    margin=dict(t=50, b=0, l=0, r=0),
+    title=dict(text='Ownership Value ($ CAD) by Owner Category in Canadian Community Energy Projects'),
+    margin=dict(t=34, b=0, l=0, r=0),
+    meta={'margin_t': 34},              # small gap under the title (kept after the template)
   )
   return fig
 
 
 def create_ownership_scale_pies_internal(df_owners):
+  """
+  One pie per project scale: each slice = an owner type's share of the scale group's total
+  ownership value (owner % x project cost). Same look as the Capital Explorer pies:
+  three-line titles (name / cost range / number of projects), % labels on slices of 5% or
+  more (dark or white to suit the slice), one legend entry per owner category under the pies.
+  """
+  MIN_LABEL = 0.05          # slices under 5% show no % label (still in the hover)
+  PIE_GAP   = 0.015         # space between pies (share of the chart width)
   SCALE_ORDER = [
     'Micro (< $100K)', 'Small ($100K-$1M)', 'Medium ($1M-$5M)',
     'Large ($5M-$25M)', 'Very Large ($25M-$100M)', 'Mega (> $100M)'
@@ -253,190 +605,162 @@ def create_ownership_scale_pies_internal(df_owners):
     fig.update_layout(title=dict(text='No data available'))
     return fig
 
-  owner_type_colors = get_owner_type_colors_categorical(_owner_type_category_pairs(df_owners))
-  cats_present      = [c for c in CATEGORY_ORDER_OWNERS if c in df_owners['owner_category'].unique()]
+  all_val = df_owners.copy()
+  all_val['ownership_value'] = (pd.to_numeric(all_val['owner_percent'], errors='coerce') / 100
+                                * pd.to_numeric(all_val['total_cost'], errors='coerce'))
+  owner_type_colors = _colours_by_size(all_val.dropna(subset=['ownership_value']), 'ownership_value')
+  cats_present = [c for c in CATEGORY_ORDER_OWNERS + ['Other'] if c in df_owners['owner_category'].unique()]
   fig    = go.Figure()
   n_pies = len(scales)
 
   for i, scale in enumerate(scales):
-    sub     = df_owners[df_owners['project_scale'] == scale].copy()
-    n       = sub['record_id'].nunique()
+    sub = df_owners[df_owners['project_scale'] == scale].copy()
+    n   = sub['record_id'].nunique()
     sub['owner_percent'] = pd.to_numeric(sub['owner_percent'], errors='coerce')
     sub['total_cost']    = pd.to_numeric(sub['total_cost'],    errors='coerce')
     sub['ownership_value'] = (sub['owner_percent'] / 100) * sub['total_cost']
 
-    value_grouped = sub.groupby(['owner_type', 'owner_category'], as_index=False)['ownership_value'].sum()
-    value_grouped['cat_order'] = value_grouped['owner_category'].apply(
+    grouped = sub.groupby(['owner_type', 'owner_category'], as_index=False)['ownership_value'].sum()
+    grouped['cat_order'] = grouped['owner_category'].apply(
       lambda c: CATEGORY_ORDER_OWNERS.index(c) if c in CATEGORY_ORDER_OWNERS else 999
     )
-    value_grouped.sort_values(['cat_order', 'owner_type'], inplace=True)
-    value_grouped.reset_index(drop=True, inplace=True)
+    grouped = grouped.sort_values(['cat_order', 'ownership_value'], ascending=[True, False]).reset_index(drop=True)
+    total   = grouped['ownership_value'].sum() or 1
+    colours = [owner_type_colors.get(ot, '#9A928C') for ot in grouped['owner_type']]
 
-    denom = value_grouped['ownership_value'].sum()
-    value_grouped['pct'] = (value_grouped['ownership_value'] / denom * 100) if denom else 0
-    value_grouped['text_display'] = value_grouped['pct'].apply(
-      lambda x: f'{x:.1f}%' if x >= 5 else ''
-    )
-
-    pad     = 0.01
-    x_start = i / n_pies + pad
-    x_end   = (i + 1) / n_pies - pad
-    domain  = dict(x=[x_start, x_end], y=[0.25, 1.0])
-    title_style = dict(
-      text=f'{scale}<br>({n} projects)',
-      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
-      position='top center',
-    )
-
+    name, _, cost = scale.partition(' (')
+    cost = cost.rstrip(')')
     fig.add_trace(go.Pie(
-      labels=value_grouped['owner_type'],
-      values=value_grouped['ownership_value'],
-      domain=domain, title=title_style,
-      marker=dict(colors=[
-        owner_type_colors.get(ot, '#808080') for ot in value_grouped['owner_type']
-      ]),
-      sort=False, direction='clockwise',
-      textinfo='text', text=value_grouped['text_display'],
-      hovertemplate='<b>%{label}</b><br>$%{value:,.0f}<br>%{percent} of value<extra></extra>',
-      showlegend=False, visible=True,
+      labels=grouped['owner_type'],
+      values=grouped['ownership_value'],
+      customdata=grouped['owner_category'],
+      domain=dict(x=[i / n_pies + PIE_GAP / 2, (i + 1) / n_pies - PIE_GAP / 2], y=[0.0, 1.0]),
+      title=dict(
+        text=f'<b>{name}</b><br>{cost}<br>{n} project{"s" if n != 1 else ""}',
+        position='top center',
+        font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
+      ),
+      marker=dict(colors=colours, line=dict(color='white', width=1.5)),
+      texttemplate=['%{percent:.0%}' if v / total >= MIN_LABEL else ''
+                    for v in grouped['ownership_value']],
+      textposition='inside',
+      insidetextorientation='horizontal',
+      textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=[text_on(c) for c in colours]),
+      sort=False, direction='clockwise', rotation=90,
+      hovertemplate='<b>%{label}</b><br>%{customdata}<br>$%{value:,.0f}<br>%{percent} of the value<extra></extra>',
+      hoverlabel=dict(bgcolor='white', bordercolor='#D1D5DD',
+                      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
+      showlegend=False,
     ))
 
-  # ── Custom legend swatches ──
-  shades_per_category = {}
-  for cat in cats_present:
-    types_in_cat = sorted(df_owners[df_owners['owner_category'] == cat]['owner_type'].unique())
-    shades_per_category[cat] = [
-      owner_type_colors[ot] for ot in types_in_cat if ot in owner_type_colors
-    ]
-
-  shapes, annotations = [], []
-  swatch_width   = 0.04;  swatch_height  = 0.025
-  label_padding  = 0.006; entry_padding  = 0.025; char_width_est = 0.0085
-
-  def entry_width(cat):
-    return swatch_width + label_padding + len(cat) * char_width_est
-
-  active_cats  = [c for c in cats_present if shades_per_category.get(c)]
-  total_width  = (sum(entry_width(c) for c in active_cats)
-                  + entry_padding * max(0, len(active_cats) - 1))
-  current_x    = (1 - total_width) / 2
-  y_center     = 0.20
-  y_swatch_bot = y_center - swatch_height / 2
-  y_swatch_top = y_center + swatch_height / 2
-
-  for cat in active_cats:
-    shades    = shades_per_category[cat]
-    seg_width = swatch_width / len(shades)
-    for k, shade in enumerate(shades):
-      shapes.append(dict(
-        type='rect', xref='paper', yref='paper',
-        x0=current_x + k * seg_width, x1=current_x + (k + 1) * seg_width,
-        y0=y_swatch_bot, y1=y_swatch_top, fillcolor=shade, line=dict(width=0),
-      ))
-    shapes.append(dict(
-      type='rect', xref='paper', yref='paper',
-      x0=current_x, x1=current_x + swatch_width,
-      y0=y_swatch_bot, y1=y_swatch_top,
-      fillcolor='rgba(0,0,0,0)', line=dict(color='lightgray', width=0.5),
-    ))
-    annotations.append(dict(
-      xref='paper', yref='paper',
-      x=current_x + swatch_width + label_padding, y=y_center,
-      xanchor='left', yanchor='middle', text=cat, showarrow=False,
-      font=dict(family=FONT_FAMILY, size=11, color=FONT_COLOR),
-    ))
-    current_x += entry_width(cat) + entry_padding
-
+  _category_legend(fig, cats_present)
   fig.update_layout(
     title=dict(text='Ownership Value By Owner Category And Project Scale'),
-    showlegend=False, shapes=shapes, annotations=annotations,
-    margin=dict(t=50, b=0, l=0, r=0),
+    showlegend=True,
+    legend=dict(orientation='h', x=0.5, xanchor='center', y=-0.02, yanchor='top',
+                itemclick=False, itemdoubleclick=False,
+                font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
+    xaxis=dict(visible=False), yaxis=dict(visible=False),
+    margin=dict(t=34, b=50, l=0, r=0),
+    meta={'margin_t': 34},            # small gap under the title (kept after the template)
   )
   return fig
 
 
-
 def create_ownership_tiers_histogram_internal(df_owners):
-  TIERS = ['<25%', '25–50%', '51–74%', '75–99%', '100%']
+  """
+  "Fully owned or shared" (key name kept so the page needs no change). Counts PROJECTS
+  (one per survey response, a portfolio counts once), like the heatmaps: for each owner
+  category, its stake in a project = the % of all its owners in that project added up.
+  One block per category: its name, a sentence, and one bar in two parts: projects the
+  category fully owns (100%, brand colour) and projects where it shares (a light tint).
+  The sentence says how it shares, with the stake ranges, e.g.
+  "8 of 11 fully owned · 3 shared (1 majority, 2 minority)"; the stake ranges are in the hover.
+  No legend: the sentence explains the bar.
+  The height comes from the card's plot_height in the designer.
+  """
+  BLOCK_PX  = 78
+  BAR_WIDTH = 0.34
+  SHARE_TIERS = [('majority', 'majority owner', 'majority owners', '51–99%'),
+                 ('equal',    'equal partner',  'equal partners',  '50%'),
+                 ('minority', 'minority owner', 'minority owners', 'under 50%')]
 
-  def assign_tier(pct):
-    if pct < 25:  return '<25%'
-    if pct <= 50: return '25–50%'
-    if pct <= 74: return '51–74%'
-    if pct <= 99: return '75–99%'
-    return '100%'
-
-  def shades_of(base_hex, n):
-    """Light → dark shades of base_hex; the last shade equals the base."""
-    if not base_hex or not base_hex.startswith('#'):
-      base_hex = '#808080'
-    r, g, b = int(base_hex[1:3], 16), int(base_hex[3:5], 16), int(base_hex[5:7], 16)
-    out = []
-    for i in range(n):
-      amount = 0.70 * (n - 1 - i) / max(n - 1, 1)   # i=0 lightest → i=n-1 base
-      nr = int(r + (255 - r) * amount)
-      ng = int(g + (255 - g) * amount)
-      nb = int(b + (255 - b) * amount)
-      out.append(f'#{nr:02x}{ng:02x}{nb:02x}')
-    return out
-
-  df_plot = df_owners[df_owners['owner_percent'] > 0].copy()
+  df_plot = df_owners.copy()
+  df_plot['owner_percent'] = pd.to_numeric(df_plot['owner_percent'], errors='coerce')
+  df_plot = df_plot[df_plot['owner_percent'] > 0]
   if df_plot.empty:
     fig = go.Figure()
     fig.update_layout(title=dict(text='No ownership data available'))
     return fig
-  df_plot['tier'] = df_plot['owner_percent'].apply(assign_tier)
 
-  cat_order = (
-    df_plot.groupby('owner_category')['owner_percent']
-      .median().sort_values(ascending=False).index.tolist()
-  )
+  cats = [c for c in CATEGORY_ORDER_OWNERS + ['Other'] if c in df_plot['owner_category'].unique()]
+  # category stake per project (two owners of the same category in one project add up)
+  stakes = (df_plot.groupby(['record_id', 'owner_category'])['owner_percent'].sum()
+                   .clip(upper=100).reset_index())
+  stats = {}
+  for c in cats:
+    p = stakes[stakes['owner_category'] == c]['owner_percent']
+    stats[c] = dict(total=len(p), full=int((p >= 100).sum()),
+                    majority=int(((p > 50) & (p < 100)).sum()),
+                    equal=int((p == 50).sum()), minority=int((p < 50).sum()))
+  longest = max(s['total'] for s in stats.values()) or 1
 
-  n_cats = len(cat_order)
-  fig = make_subplots(
-    rows=1, cols=n_cats, shared_yaxes=True,
-    subplot_titles=cat_order, horizontal_spacing=0.04,
-  )
+  def sentence(s):
+    """Short line: '8 of 11 fully owned · 3 shared (1 majority, 2 minority)'.
+    The stake ranges are in the hover."""
+    n, full = s['total'], s['full']
+    shared = n - full
+    if full == n:
+      return f'All {n} projects fully owned' if n > 1 else '1 project, fully owned'
+    how = ', '.join(f'{s[k]} {short}' for k, short in
+                    (('majority', 'majority'), ('equal', 'equal'), ('minority', 'minority')) if s[k])
+    if full == 0:
+      return f'All {n} shared ({how})' if n > 1 else f'1 project, shared ({how})'
+    return f'{full} of {n} fully owned · {shared} shared ({how})'
 
-  for col_i, cat in enumerate(cat_order, start=1):
-    sub         = df_plot[df_plot['owner_category'] == cat]
-    tier_counts = sub['tier'].value_counts().reindex(TIERS, fill_value=0)
-    cat_shades  = shades_of(_cat_colour(cat), len(TIERS))   # 5 shades of this category
-
-    for t_i, tier in enumerate(TIERS):
-      count = tier_counts[tier]
+  n = len(cats)
+  fig = go.Figure()
+  for i, c in enumerate(cats):
+    s = stats[c]
+    y = n - 1 - i
+    tints = (CATEGORY_COLOUR_SCHEME.get(c) or {}).get('tints') or [_cat_colour(c)]
+    # bar: brand colour for "fully own", a light tint for "share"; the name uses the dark
+    # shade so it stays readable on white (yellow text would be too faint)
+    dark, light = _cat_colour(c), tints[min(3, len(tints) - 1)]
+    name_colour = tints[0]
+    shared = s['total'] - s['full']
+    share_hover = '<br>'.join(f'{s[k]} {one if s[k] == 1 else many} ({rng})'
+                              for k, one, many, rng in SHARE_TIERS if s[k])
+    for value, colour, hover in ((s['full'], dark, f'{s["full"]} fully owned (100%)'),
+                                 (shared, light, f'{shared} shared:<br>{share_hover}')):
+      if value <= 0:
+        continue
       fig.add_trace(go.Bar(
-        x=[tier], y=[count],
-        marker_color=cat_shades[t_i],
+        y=[y], x=[value], orientation='h', width=BAR_WIDTH,
+        marker=dict(color=colour, line=dict(color='white', width=2)),
+        text=[str(value)], textposition='inside', insidetextanchor='middle', textangle=0,
+        textfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=text_on(colour)),
+        hovertemplate=f'<b>{c}</b><br>{hover}<extra></extra>',
+        hoverlabel=dict(bgcolor='white', bordercolor='#D1D5DD',
+                        font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
         showlegend=False,
-        hovertemplate=f'<b>{cat}</b><br>{tier}: {count}<extra></extra>',
-      ), row=1, col=col_i)
+      ))
+    fig.add_annotation(
+      text=f'<b><span style="color:{name_colour}">{c}</span></b>   {sentence(s)}',
+      xref='paper', x=0, xanchor='left', yref='y', y=y + BAR_WIDTH / 2, yanchor='bottom',
+      yshift=4, showarrow=False, align='left',
+      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color='#465578'),
+    )
 
-      fig.update_yaxes(gridcolor='#f0f0f0')
-
-  fig.update_xaxes(
-    tickangle=45,
-    tickfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
-  )
-  fig.update_yaxes(
-    tickfont=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
-  )
-  fig.update_yaxes(title_text='Number of owners', col=1, showgrid=True, gridcolor='#f0f0f0', )
-
-  # Lower the subplot titles slightly
-  for ann in fig.layout.annotations:
-    ann.y = ann.y - 0.03
-
+  fig.update_xaxes(visible=False, range=[0, longest * 1.05], fixedrange=True)
+  fig.update_yaxes(visible=False, range=[-0.5, n - 1 + 0.6], fixedrange=True)
   fig.update_layout(
-    barmode='group',
-    showlegend=False,
+    barmode='stack', showlegend=False,
     title=dict(text='Distribution of Ownership Stake Sizes by Ownership Type'),
-    margin=dict(l=0, r=0, b=0, t=75),
-    font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
+    margin=dict(l=0, r=0, t=34, b=0),
+    meta={'margin_t': 34},
   )
   return fig
-
-
 
 def _build_ownership_financing_pairs(df, direct_only=True):
   pairs = []
@@ -475,63 +799,17 @@ def _build_ownership_financing_pairs(df, direct_only=True):
 
 
 def create_ownership_all_financing_heatmap_internal(df):
-  """Heatmap: owner category × financing mechanism co-occurrence. Blue palette."""
+  """Heatmap: financing mechanism (rows) x owner category (columns), counted in projects.
+  Look: _co_occurrence_heatmap (every row labelled, labels across the top, brand teal)."""
   pairs_df = _build_ownership_financing_pairs(df, direct_only=False)
   if pairs_df.empty:
     fig = go.Figure()
     fig.update_layout(title=dict(text='No ownership-financing data available'))
     return fig
-
-  count_data = (
-    pairs_df.groupby(['owner_category', 'finance_category'])['record_id']
-      .nunique().reset_index(name='count')
+  return _co_occurrence_heatmap(
+    pairs_df, 'finance_category', 42,
+    'Co-Occurrence of Owner Types and Financing Mechanisms', 'projects',
   )
-
-  owner_order   = (count_data.groupby('owner_category')['count'].sum()
-    .sort_values(ascending=False).index.tolist())
-  finance_order = (count_data.groupby('finance_category')['count'].sum()
-    .sort_values(ascending=False).index.tolist())
-
-  finance_wrap_map = {f: wrap_text(f, width=45) for f in finance_order}
-  finance_order_w  = [finance_wrap_map[f] for f in finance_order]
-  count_data['finance_w'] = count_data['finance_category'].map(finance_wrap_map)
-
-  count_pivot = (
-    count_data
-      .pivot_table(index='finance_w', columns='owner_category',
-                   values='count', fill_value=0)
-      .reindex(index=finance_order_w, columns=owner_order, fill_value=0)
-  )
-
-  max_val = count_pivot.values.max() or 1
-  annotations = []
-  for fi, row_label in enumerate(count_pivot.index):
-    for oi, col_label in enumerate(count_pivot.columns):
-      val = count_pivot.iloc[fi, oi]
-      if val <= 0:
-        continue
-      annotations.append(dict(
-        x=col_label, y=row_label, text=f'<b>{int(val)}</b>',
-        showarrow=False, xref='x', yref='y',
-        font=dict(family=FONT_FAMILY, size=10,
-                  color='white' if val > max_val * 0.5 else FONT_COLOR),
-      ))
-
-  fig = go.Figure(go.Heatmap(
-    z=count_pivot.values, x=owner_order, y=finance_order_w,
-    colorscale=[[0, '#f7f9fc'], [1, '#005694']],   # ← blue
-    showscale=False, xgap=2, ygap=2,
-    hovertemplate='<b>%{y}</b><br>Owner: %{x}<br>Responses: %{z}<extra></extra>',
-  ))
-  fig.update_layout(
-    title=dict(text='Co-Occurrence of Owner Types and Financing Mechanisms', x=0, xanchor='left'),
-    annotations=annotations,
-    margin=dict(l=0, b=0, t=50, r=0),
-    font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
-    xaxis=dict(title='', tickangle=-20, side='bottom'),
-    yaxis=dict(title='', autorange='reversed'),
-  )
-  return fig
 
 
 def create_single_owner_breakdown_internal(df):
@@ -561,59 +839,94 @@ def create_single_owner_breakdown_internal(df):
     counts.groupby('owner_category')['count'].sum()
       .sort_values(ascending=False).index.tolist()
   )
-  owner_type_colors = get_owner_type_colors_categorical(_owner_type_category_pairs(df_single))
+  # Inside each bar: the largest owner type at the bottom, then smaller ones above it,
+  # and the colours go dark (bottom) to light (top) in the category's colour family.
+  # Parts are stacked in the order they are added, so each bar is built biggest first.
+  owner_type_colors = {}
+  fig = go.Figure()
+  for cat in cat_order:
+    part = counts[counts['owner_category'] == cat].sort_values('count', ascending=False)
+    tints = (CATEGORY_COLOUR_SCHEME.get(cat) or CATEGORY_COLOUR_SCHEME['Other']).get('tints')
+    for k, (_, r) in enumerate(part.iterrows()):
+      colour = tints[min(k, len(tints) - 1)]
+      owner_type_colors[r['owner_type']] = colour
+      fig.add_trace(go.Bar(x=[cat], y=[int(r['count'])], name=r['owner_type'],
+                           marker=dict(color=colour, line=dict(color='white', width=1))))
+  fig.update_layout(barmode='stack')
+  fig.update_xaxes(title_text='', categoryorder='array', categoryarray=cat_order)
+  tallest_bar = counts.groupby('owner_category')['count'].sum().max() or 1
+  fig.update_yaxes(title_text='Projects', range=[0, tallest_bar * 1.02])   # no extra space above the bars
 
-  fig = px.bar(
-    counts, x='owner_category', y='count', color='owner_type', barmode='stack',
-    labels={'owner_category': '', 'count': 'Projects', 'owner_type': 'Owner type'},
-    category_orders={'owner_category': cat_order},
-    color_discrete_map=owner_type_colors,
-  )
+  # Owner-type name inside each part: always horizontal, 12px, dark on light colours and
+  # white on dark ones. The START of every name always shows: names are wrapped at
+  # LABEL_WRAP characters (long words are cut), then cut to the lines the part has room
+  # for, ending in "…". The hover has the full name.
+  # Room is worked out from CARD_PX = the card's plot_height in the designer (keep the two
+  # the same): the bars get about CARD_PX - 110 px (title, axis labels). At most 4 lines.
+  LABEL_SIZE, LABEL_WRAP, LINE_PX, CARD_PX = 12, 12, 17, 450
+  tallest = counts.groupby('owner_category')['count'].sum().max() or 1
+  px_per_project = (CARD_PX - 110) / tallest
 
-  # Add wrapped owner-type label inside each segment; constraintext hides it
-  # automatically if the segment is too narrow to fit
+  def fit_label(name, n_projects):
+    # wrap at spaces, hyphens and after slashes; a word longer than a line is cut
+    lines = textwrap.wrap(str(name).replace('/', '/ '), width=LABEL_WRAP,
+                          break_long_words=False, break_on_hyphens=True)
+    lines = [l.replace('/ ', '/').strip() for l in lines] or ['']
+    lines = [l if len(l) <= LABEL_WRAP else l[:LABEL_WRAP - 1] + '…' for l in lines]
+    room = max(1, min(4, int(n_projects * px_per_project // LINE_PX)))
+    if len(lines) > room:
+      lines = lines[:room]
+      last = lines[-1].rstrip(' /,…')
+      lines[-1] = (last if len(last) < LABEL_WRAP else last[:LABEL_WRAP - 1]) + '…'
+    return '<br>'.join(lines)
+
   for trace in fig.data:
-    wrapped = wrap_text(trace.name, width=20)
+    name = trace.name
+    colour = owner_type_colors.get(name, '#9A928C')
     trace.update(
-      text=[wrapped if (v or 0) > 0 else '' for v in (trace.y or [])],
+      text=[fit_label(name, v) if (v or 0) > 0 else '' for v in (trace.y or [])],
       textposition='inside',
       insidetextanchor='middle',
-      constraintext='inside',
-      textfont=dict(size=12, family=FONT_FAMILY, color='white'),
+      textangle=0,                      # always horizontal
+      constraintext='none',
+      textfont=dict(size=LABEL_SIZE, family=FONT_FAMILY, color=text_on(colour)),
+      hovertemplate=(f'<b>{name}</b><br>%{{y}} project<extra></extra>' if list(trace.y or [0])[0] == 1
+                     else f'<b>{name}</b><br>%{{y}} projects<extra></extra>'),
     )
 
   fig.update_layout(
     title=dict(text='Single-Owner Community Energy Projects by Owner Type'),
     showlegend=False,
-    margin=dict(l=0, r=0, t=50, b=0),
+    uniformtext=dict(minsize=12, mode='show'),   # labels stay 12px (they are already cut to fit)
+    margin=dict(l=0, r=0, t=40, b=0),
+    meta={'margin_t': 40},              # kept after apply_display_template (smaller gap under the title)
   )
   return fig
 
 def create_multi_owner_semicircles_internal(df):
   """
-    One semicircle per project, each slice = one owner sized by ownership %,
-    coloured by owner_type (a shade of its owner_category's base colour).
-    Repeats of the same type within a project are lightened so they stay
-    distinguishable, and labels are made internally unique so go.Pie won't
-    merge same-type sectors. apply_display_template is NOT applied to this figure.
-    """
-  def _lighten(hex_color, amount):
-    if not hex_color or not hex_color.startswith('#'):
-      return hex_color
-    r, g, b = int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16)
-    r = int(r + (255 - r) * amount)
-    g = int(g + (255 - g) * amount)
-    b = int(b + (255 - b) * amount)
-    return f'#{r:02x}{g:02x}{b:02x}'
-
-  pair_set = set()
-  for _, row in df.iterrows():
-    for o in (row.get('owners') or []):
-      ot = o.get('owner_type')
-      oc = o.get('owner_category') or 'Other'
-      if ot is not None:
-        pair_set.add((ot, oc))
-  owner_type_colors = get_owner_type_colors_categorical(list(pair_set))
+  Shared-ownership projects as a grid of semicircles (key 'multi_owner_semicircles').
+  One half-donut per multi-owner project, each slice = one owner sized by its ownership %,
+  coloured by owner category: the first owner of a category gets the category's brand
+  colour (as in the legend), a second owner of the same category the dark shade, a third
+  a lighter tint. % labels inside, "N owners" under the arc, one legend entry per owner
+  category under the grid.
+  How the half is drawn: each pie gets one extra, see-through slice as big as all the
+  others together, so only the top half shows. Its domain is twice the arc's height and
+  reaches down behind the next row; rows are added top to bottom, so each row sits on top
+  of the see-through half of the row above and keeps its hover.
+  Sizes itself to the card: everything is placed in fractions of the chart's height, so
+  set the card's plot_height in the designer (e.g. the same as the single-owner card) and
+  the arcs grow or shrink to fit. No layout.meta height, so the page leaves it alone.
+  apply_display_template is NOT applied to this figure.
+  """
+  COLS      = 3             # semicircles per row
+  # one row, in units: title line + arc radius + gap under the arc ("N owners" sits inside)
+  T_U, R_U, G_U = 0.24, 0.66, 0.22
+  TOP_PX = 40              # room for the chart title (the page adds a line if it wraps)
+  HOLE      = 0.55
+  MIN_LABEL = 8             # slices under 8% show no % label (still in the hover)
+  CLEAR     = 'rgba(0,0,0,0)'
 
   projects = []
   for _, row in df.iterrows():
@@ -636,109 +949,94 @@ def create_multi_owner_semicircles_internal(df):
     fig.update_layout(title=dict(text='No multi-owner projects for selected filters'))
     return fig
 
-  cols   = 4
+  cols   = min(COLS, n)
   rows_n = math.ceil(n / cols)
-  fig = make_subplots(
-    rows=rows_n, cols=cols,
-    specs=[[{'type': 'domain'}] * cols for _ in range(rows_n)],
-    subplot_titles=[f'Project {i + 1}' for i in range(n)],
-    vertical_spacing=0.02,
-    horizontal_spacing=0.01,
-  )
+  row_u = T_U + R_U + G_U
+  # under the last row: room for its see-through half (its domain must be a full 2R tall,
+  # or the arc would shrink); the legend sits in that space
+  total_u = rows_n * row_u - G_U + R_U
 
-  cats_in_use = {}   # category → ordered owner_types present (for the legend)
+  def py(units_from_top):                      # units from the top of the plot area -> paper y
+    return 1 - units_from_top / total_u
+
+  fig = go.Figure()
+  cats_in_use = []
   for i, p in enumerate(projects):
-    r, c  = i // cols + 1, i % cols + 1
-    total = sum(p['values'])
+    r, c  = i // cols, i % cols
+    x0, x1 = c / cols + 0.01, (c + 1) / cols - 0.01
+    xc = (x0 + x1) / 2
+    row_top  = r * row_u
+    arc_top  = row_top + T_U
+    baseline = arc_top + R_U                   # flat edge of the half-donut
 
-    # Unique labels (zero-width spaces) so go.Pie won't merge same-type sectors,
-    # and lighten each repeat of a type so duplicates stay distinguishable.
-    seen, uniq_labels, slice_colors = {}, [], []
-    for t in p['types']:
+    # colours: brand colour, then dark shade, then a lighter tint, per category
+    seen, seen_cat, labels, colours = {}, {}, [], []
+    for t, cat in zip(p['types'], p['categories']):
       k = seen.get(t, 0)
       seen[t] = k + 1
-      uniq_labels.append(t + '\u200b' * k)                 # visually identical, internally unique
-      base = owner_type_colors.get(t, '#808080')
-      slice_colors.append(base if k == 0 else _lighten(base, 0.28 * k))
-
-    labels      = uniq_labels + ['']
-    vals        = p['values'] + [total]
-    text_labels = [f'{v / total * 100:.0f}%' for v in p['values']] + ['']
-    customdata  = p['categories'] + ['']
-    colors      = slice_colors + ['rgba(0,0,0,0)']
-
-    for t, cat in zip(p['types'], p['categories']):
-      cats_in_use.setdefault(cat, [])
-      if t not in cats_in_use[cat]:
-        cats_in_use[cat].append(t)
+      labels.append(t + '\u200b' * k)          # same type twice: kept as two slices
+      j = seen_cat.get(cat, 0)
+      seen_cat[cat] = j + 1
+      tints = (CATEGORY_COLOUR_SCHEME.get(cat) or CATEGORY_COLOUR_SCHEME['Other']).get('tints')
+      order = [1, 0, 2, 3, 4]
+      colours.append(tints[min(order[min(j, 4)], len(tints) - 1)])
+      if cat not in cats_in_use:
+        cats_in_use.append(cat)
+    total = sum(p['values'])
+    pcts  = [v / total * 100 for v in p['values']]
 
     fig.add_trace(go.Pie(
-      labels=labels, values=vals,
-      marker=dict(colors=colors, line=dict(color='white', width=1)),
-      hole=0.5, rotation=270, direction='clockwise', sort=False,
+      labels=labels + [' '], values=p['values'] + [total],
+      marker=dict(colors=colours + [CLEAR], line=dict(color=['white'] * len(colours) + [CLEAR],
+                                                      width=1.5)),
+      hole=HOLE, rotation=-90, direction='clockwise', sort=False,
+      domain=dict(x=[x0, x1], y=[max(0.0, py(baseline + R_U)), py(arc_top)]),
+      customdata=p['categories'] + [''],
+      texttemplate=[f'{x:.0f}%' if x >= MIN_LABEL else '' for x in pcts] + [''],
+      textposition='inside', insidetextorientation='horizontal',
+      textfont=dict(family=FONT_FAMILY, size=FONT_SIZE,
+                    color=[text_on(col) for col in colours] + [CLEAR]),
+      # the see-through half gets no hover at all (hoverinfo 'none' for that slice),
+      # so no empty hover box or pointer appears under the arc
+      hoverinfo=['text'] * len(colours) + ['none'],
+      hovertext=[f'<b>{t}</b><br>{cat}<br>{v:g}% ownership'
+                 for t, cat, v in zip(p['types'], p['categories'], p['values'])] + [''],
+      hovertemplate=None,
+      hoverlabel=dict(bgcolor='white', bordercolor='#D1D5DD',
+                      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
       showlegend=False,
-      customdata=customdata,
-      text=text_labels, textinfo='text', textposition='inside',
-      hovertemplate='<b>%{label}</b><br>%{customdata}<br>%{value}%<extra></extra>',
-    ), row=r, col=c)
+    ))
+    fig.add_annotation(text=f'Project {i + 1}', xref='paper', x=xc, xanchor='center',
+                       yref='paper', y=py(row_top), yanchor='top', showarrow=False,
+                       font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR))
+    fig.add_annotation(text=f'{len(p["values"])} owners', xref='paper', x=xc, xanchor='center',
+                       yref='paper', y=py(baseline), yanchor='bottom', yshift=2, showarrow=False,
+                       font=dict(family=FONT_FAMILY, size=12, color='#465578'))   # small: fits the hole
 
-    # ── Swatch legend below the chart (mirrors scale_pies) ──
-  swatch_w  = 0.04;  swatch_h  = 0.022
-  lbl_pad   = 0.006; entry_pad = 0.025; char_w = 0.0085
-
-  def entry_width(cat):
-    return swatch_w + lbl_pad + len(cat) * char_w
-
-  active_cats = [c for c in cats_in_use if cats_in_use[c]]
-  total_w     = sum(entry_width(c) for c in active_cats) + entry_pad * max(0, len(active_cats) - 1)
-  cur_x       = (1 - total_w) / 2
-  y_center    = -0.03                       # bottom margin, below the pies
-  y_bot       = y_center - swatch_h / 2
-  y_top       = y_center + swatch_h / 2
-
-  for cat in active_cats:
-    shades = [owner_type_colors.get(t, '#808080') for t in cats_in_use[cat]]
-    seg_w  = swatch_w / len(shades)
-    for k, shade in enumerate(shades):
-      fig.add_shape(
-        type='rect', xref='paper', yref='paper',
-        x0=cur_x + k * seg_w, x1=cur_x + (k + 1) * seg_w,
-        y0=y_bot, y1=y_top, fillcolor=shade, line=dict(width=0),
-      )
-    fig.add_shape(
-      type='rect', xref='paper', yref='paper',
-      x0=cur_x, x1=cur_x + swatch_w, y0=y_bot, y1=y_top,
-      fillcolor='rgba(0,0,0,0)', line=dict(color='lightgray', width=0.5),
-    )
-    fig.add_annotation(
-      xref='paper', yref='paper',
-      x=cur_x + swatch_w + lbl_pad, y=y_center,
-      xanchor='left', yanchor='middle', text=cat, showarrow=False,
-      font=dict(family=FONT_FAMILY, size=11, color=FONT_COLOR),
-    )
-    cur_x += entry_width(cat) + entry_pad
+  cats_in_use = sorted(cats_in_use, key=lambda c: CATEGORY_ORDER_OWNERS.index(c)
+                       if c in CATEGORY_ORDER_OWNERS else 99)
+  _category_legend(fig, cats_in_use)
 
   fig.update_layout(
     title=dict(
       text='Ownership Structures in Select Multi-Owner Projects',
       font=dict(family=TITLE_FONT_FAMILY, size=TITLE_SIZE, color=FONT_COLOR),
-      x=0.01, xanchor='left',
-      y=0.98, yanchor='top',
-      pad=dict(b=TITLE_PAD_B),
+      x=0.01, xanchor='left', y=0.98, yanchor='top', pad=dict(b=TITLE_PAD_B),
     ),
-    height=max(380, 300 * rows_n) + 40,    # +40 reserves room for legend
-    margin=dict(l=0, r=0, t=70, b=55),      # bottom margin holds the legend
-    paper_bgcolor='rgba(0,0,0,0)',
-    plot_bgcolor='rgba(0,0,0,0)',
-    showlegend=False,
-    xaxis=dict(visible=False),
-    yaxis=dict(visible=False),
+    margin=dict(l=0, r=0, t=TOP_PX, b=0),
+    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+    showlegend=True,
+    legend=dict(orientation='h', x=0.5, xanchor='center', y=py(rows_n * row_u - G_U + 0.1),
+                yanchor='top', itemclick=False, itemdoubleclick=False,
+                font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR)),
+    xaxis=dict(visible=False), yaxis=dict(visible=False),
     font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
   )
   return fig
 
-def create_ownership_objectives_heatmap_internal(df):
-  """Heatmap: owner category × key objective co-occurrence."""
+
+def _build_objective_pairs(df):
+  """One row per (project, owner category, key objective)."""
   pairs = []
   for _, row in df.iterrows():
     owners = row.get('owners') or []
@@ -748,68 +1046,44 @@ def create_ownership_objectives_heatmap_internal(df):
     cats = {o.get('owner_category') or 'Other' for o in owners}
     for cat in cats:
       for obj in objectives:
-        pairs.append({
-          'record_id': row.get('record_id'),
-          'owner_category': cat,
-          'objective': obj,
-        })
+        pairs.append({'record_id': row.get('record_id'), 'owner_category': cat, 'objective': obj})
+  return pd.DataFrame(pairs) if pairs else pd.DataFrame()
 
-  if not pairs:
+
+def create_ownership_objectives_heatmap_internal(df):
+  """Heatmap: key objective (rows) x owner category (columns), counted in projects.
+  Look: _co_occurrence_heatmap (category colours, totals in the margins, two views)."""
+  pairs_df = _build_objective_pairs(df)
+  if pairs_df.empty:
     fig = go.Figure()
     fig.update_layout(title=dict(text='No ownership-objectives data available'))
     return fig
-
-  pairs_df = pd.DataFrame(pairs)
-  count_data = (
-    pairs_df.groupby(['owner_category', 'objective'])['record_id']
-      .nunique().reset_index(name='count')
+  return _co_occurrence_heatmap(
+    pairs_df, 'objective', 42,
+    'Co-Occurrence of Owner Types and Desired Outcomes', 'projects',
   )
 
-  owner_order = (count_data.groupby('owner_category')['count'].sum()
-    .sort_values(ascending=False).index.tolist())
-  obj_order = (count_data.groupby('objective')['count'].sum()
-    .sort_values(ascending=False).index.tolist())
 
-  obj_wrap_map = {o: wrap_text(o, width=60) for o in obj_order}
-  obj_order_w = [obj_wrap_map[o] for o in obj_order]
-  count_data['obj_w'] = count_data['objective'].map(obj_wrap_map)
+def create_financing_top3_internal(df):
+  """Top 3 financing mechanisms per owner category (% of that category's projects)."""
+  pairs_df = _build_ownership_financing_pairs(df, direct_only=False)
+  if pairs_df.empty:
+    fig = go.Figure()
+    fig.update_layout(title=dict(text='No ownership-financing data available'))
+    return fig
+  return _top_three_chart(pairs_df, 'finance_category',
+                          'Most Common Financing Mechanisms by Owner Type')
 
-  count_pivot = (
-    count_data
-      .pivot_table(index='obj_w', columns='owner_category',
-                   values='count', fill_value=0)
-      .reindex(index=obj_order_w, columns=owner_order, fill_value=0)
-  )
 
-  max_val = count_pivot.values.max() or 1
-  annotations = []
-  for fi, row_label in enumerate(count_pivot.index):
-    for oi, col_label in enumerate(count_pivot.columns):
-      val = count_pivot.iloc[fi, oi]
-      if val <= 0:
-        continue
-      annotations.append(dict(
-        x=col_label, y=row_label, text=f'<b>{int(val)}</b>',
-        showarrow=False, xref='x', yref='y',
-        font=dict(family=FONT_FAMILY, size=10,
-                  color='white' if val > max_val * 0.5 else FONT_COLOR),
-      ))
+def create_objectives_top3_internal(df):
+  """Top 3 key objectives per owner category (% of that category's projects)."""
+  pairs_df = _build_objective_pairs(df)
+  if pairs_df.empty:
+    fig = go.Figure()
+    fig.update_layout(title=dict(text='No ownership-objectives data available'))
+    return fig
+  return _top_three_chart(pairs_df, 'objective', 'Most Common Key Objectives by Owner Type')
 
-  fig = go.Figure(go.Heatmap(
-    z=count_pivot.values, x=owner_order, y=obj_order_w,
-    colorscale=[[0, '#f7f9fc'], [1, '#2d847b']],
-    showscale=False, xgap=2, ygap=2,
-    hovertemplate='<b>%{y}</b><br>Owner: %{x}<br>Responses: %{z}<extra></extra>',
-  ))
-  fig.update_layout(
-    title=dict(text='Co-Occurrence of Owner Types and Desired Outcomes', x=0, xanchor='left'),
-    annotations=annotations,
-    margin=dict(l=0, b=0, t=50, r=0),
-    font=dict(family=FONT_FAMILY, size=FONT_SIZE, color=FONT_COLOR),
-    xaxis=dict(title='', tickangle=-20, side='bottom'),
-    yaxis=dict(title='', autorange='reversed'),
-  )
-  return fig
 
 # ==================== EXPORT CALLABLE ====================
 
