@@ -870,6 +870,26 @@ body .app-bar .anvil-m3-heading-headline.anvil-m3-heading-medium {
   white-space: nowrap;                  /* icon and text always stay on one line */
 }
 
+/* ---------- Sidebar: narrower on laptop-size screens (999–1439px) ----------
+   The page moves left with it by itself (standard-page.html measures the sidebar).
+   Change 200px here to make it wider or narrower. */
+@media (min-width: 999px) and (max-width: 1439px) {
+  .nav-holder .left-nav {
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+  }
+  .left-nav > .column-panel > .anvil-panel-section > .anvil-panel-section-container:not(.full-width-row) {
+    margin: 0 12px;                     /* 16px on bigger screens */
+  }
+  .left-nav .anvil-component-icon.left-icon {
+    margin-right: 28px;                 /* icon to text gap (40px on bigger screens) */
+  }
+  .left-nav a {
+    padding: 4px 10px;
+  }
+}
+
 /* ---------- Territory acknowledgement: bottom of the sidebar ---------- */
 .left-nav > .column-panel {
   display: flex;

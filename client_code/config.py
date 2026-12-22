@@ -133,20 +133,21 @@ CATEGORY_ORDER = [
 
 # Owner category colours (brand palette, set 2026-12-21).
 # Each category has its brand colour ('base') and its tint row from the brand guide
-# ('tints', dark to light). Owner types in a category get these tints: the first type
-# gets the brand colour itself, then the darker shade, then the lighter ones.
+# ('tints', dark to light). The category itself (treemap headers, legends) uses its
+# brand colour; its owner types get the brand colour, then the dark shade, then lighter tints.
 # To change a category's colours, change its line here; every ownership chart follows.
 CATEGORY_COLOUR_SCHEME = {
   'Community-based': {'base': '#0FAFB9', 'tints': ['#0A7A83', '#0FAFB9', '#3FBFC7', '#6FCFD5', '#9FDFE3']},  # teal
   'Indigenous':      {'base': '#F5AA1C', 'tints': ['#AC7714', '#F5AA1C', '#F7BB49', '#F9CC77', '#FBDDA4']},  # yellow
   'Public sector':   {'base': '#005493', 'tints': ['#003B67', '#005493', '#3376A9', '#6698BE', '#99BBD4']},  # blue
-  'Private sector':  {'base': '#ED781B', 'tints': ['#A65412', '#ED781B', '#F29A55', '#F6BC8D', '#FBE4D1']},  # orange
-  'Non-profit':      {'base': '#8462B5', 'tints': ['#5C447F', '#8462B5', '#A588CB', '#C2B0DA', '#E0D6EC']},  # purple
+  'Private sector':  {'base': '#8462B5', 'tints': ['#5C447F', '#8462B5', '#A588CB', '#C2B0DA', '#E0D6EC']},  # purple
+  'Non-profit':      {'base': '#ED781B', 'tints': ['#A65412', '#ED781B', '#F29A55', '#F6BC8D', '#FBE4D1']},  # orange
   'Other / Unknown': {'base': '#9A928C', 'tints': ['#9A928C', '#B9B2AD', '#E2DCD9']},                        # warm grey
 }
 CATEGORY_COLOUR_SCHEME['Other'] = CATEGORY_COLOUR_SCHEME['Other / Unknown']   # same grey
 
-# order the tints are handed out in: brand colour, darker shade, then lighter ones
+# order the tints are handed out to owner types: the brand colour, then the dark shade,
+# then lighter ones. The category as a whole uses the brand colour ('base').
 _TINT_ORDER = [1, 0, 2, 3, 4]
 
 

@@ -64,6 +64,13 @@ def _export_layout(node, top_margin=None):
   except Exception:
     pass
   layout['title'] = {'text': ''}
+  # a title the page drew as a 2-line note on a narrow card ('wrapped_title') goes too:
+  # the download banner already shows the title
+  try:
+    anns = [a for a in (node.layout.annotations or []) if getattr(a, 'name', None) != 'wrapped_title']
+    layout['annotations'] = anns
+  except Exception:
+    pass
   layout['paper_bgcolor'] = 'white'
   layout['plot_bgcolor'] = 'white'
   try:

@@ -2,7 +2,8 @@ from ._anvil_designer import ownership_models_v2Template
 from anvil import *
 import m3.components as m3
 import anvil.server
-from anvil.js import window
+from anvil.js import window, get_dom_node
+import textwrap
 from ..chart_export import download_chart
 from ..popup_texts import show_popup       # all popup texts live in popup_texts.py
 from ..data_page import DataPageChrome, strip_title, draw_dot_grid
@@ -64,17 +65,12 @@ class ownership_models_v2(ownership_models_v2Template):
     self._titles = {}          # chart key -> Plotly title, used for downloads
     self._project_note = ''    # 'Based on 42 of 86 projects ...', used for downloads
     self._figs = {}            # chart key -> figure, used for downloads
-    self._fit_heights = {}     # chart key -> height the chart asked for (layout.meta)
     self._dots_drawn = False
 
     # FilterBar component (designer name: filter_bar); same filters, new look
-    self.filters = self.filter_bar.setup(
-      on_apply=self.apply_filters,
-      defaults={'project_scale': [
-        "Micro (< $100K)", "Small ($100K-$1M)", "Medium ($1M-$5M)",
-        "Large ($5M-$25M)", "Very Large ($25M-$100M)"
-      ]},
-    )
+    # No default filters: every project scale, mega included, is shown on first load
+    # (an empty filter means "all"). The Scale "excludes … by default" note goes with it.
+    self.filters = self.filter_bar.setup(on_apply=self.apply_filters)
 
     self.chrome = DataPageChrome(self.header_card, self.header_bar, self.sticky_bar)
     # DataPageBar component (designer name: sticky_bar): Filters · N + the info buttons
@@ -181,13 +177,9 @@ class ownership_models_v2(ownership_models_v2Template):
           self._titles[key] = fig.layout.title.text or ''   # used for the download banner
         except Exception:
           self._titles[key] = ''
+      _wrap_long_title(fig, card)   # 2-line title on narrow cards
       self._figs[key] = fig
-      # charts that need a set height (heatmaps, donut grid, stake bars) say so in
-      # layout.meta['height_px']: the card and the download follow it
-      h = _meta_height(fig)
-      if h:
-        card.plot_height = f'{h}px'
-        self._fit_heights[key] = h
+      # no chart height is set in code: each card's plot_height comes from the designer
       card.figure = fig            # the card keeps the view the reader picked
 
     self._draw_add_card(all_charts.get('total_projects'))
@@ -245,7 +237,7 @@ class ownership_models_v2(ownership_models_v2Template):
       page_name=PAGE_NAME,
       # charts with nothing above the plot: almost no top margin once the title is gone
       top_margin=SMALL_TOP_MARGIN if chart_key in TIGHTEN_TOP | {'ownership_treemap'} else None,
-      export_height=self._fit_heights.get(chart_key) or EXPORT_HEIGHTS.get(chart_key),
+      export_height=EXPORT_HEIGHTS.get(chart_key),   # same download size on every device
       currency=chart_key in MONEY_CHARTS,
       footnote=self._treemap_note(card) if chart_key == 'ownership_treemap' else None,
     )
@@ -296,13 +288,44 @@ class ownership_models_v2(ownership_models_v2Template):
     return f'Based on {n} {noun} in the pilot dataset'
 
 
-def _meta_height(fig):
-  """The height (px) a server chart asked for in layout.meta['height_px'], or None."""
+TITLE_LINE_PX = 30     # height one extra title line needs
+TITLE_FONT = '"Century Gothic", Questrial, Arial, sans-serif'   # same as config.TITLE_FONT_FAMILY
+
+
+def _wrap_long_title(fig, card):
+  """When a chart's title is too long for its card (e.g. a half-width card on a laptop),
+  show it on 2 lines and add room above the chart. Returns the px added (0 if none).
+  Plotly places a 2-line title by one of its lines, so it overlaps the chart or gets cut
+  off. So the 2 lines are drawn as a note at the same spot as a normal title (8px from the
+  top, left edge) and the real title is emptied. The note is named 'wrapped_title' and
+  left out of downloads (the download banner shows the title)."""
   try:
-    meta = fig.layout.meta
-    if meta is None:
-      return None
-    h = meta['height_px'] if isinstance(meta, dict) else getattr(meta, 'height_px', None)
-    return int(h) if h else None
-  except Exception:
-    return None
+    title = fig.layout.title.text or ''
+    if not title or '<br>' in title:
+      return 0
+    width = get_dom_node(card).offsetWidth - 60         # card padding
+    chars = int(width / 10.5)                           # ~10.5px per character at 20px
+    if width <= 0 or len(title) <= chars:
+      return 0
+    lines = textwrap.wrap(title, width=max(20, chars))
+    if len(lines) < 2:
+      return 0
+    lines = lines[:2] if len(lines) == 2 else [lines[0], ' '.join(lines[1:])]
+    margin_t = (fig.layout.margin.t or 50) + TITLE_LINE_PX
+    fig.layout.margin.t = margin_t
+    fig.layout.title.text = ''
+    block_px = 2 * TITLE_LINE_PX                        # height of the 2 lines
+    note = dict(
+      name='wrapped_title', text='<br>'.join(lines), align='left', showarrow=False,
+      xref='paper', x=0, xanchor='left', xshift=5,
+      yref='paper', y=1, yanchor='bottom', yshift=max(0, margin_t - 8 - block_px),
+      font=dict(family=TITLE_FONT, size=20, color='#182C56'),
+    )
+    try:
+      fig.add_annotation(**note)
+    except Exception:
+      fig.layout.annotations = list(fig.layout.annotations or []) + [note]
+    return TITLE_LINE_PX
+  except Exception as e:
+    print(f"Title wrap skipped: {e}")
+    return 0
