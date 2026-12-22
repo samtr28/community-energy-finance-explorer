@@ -29,7 +29,7 @@ class Base(BaseTemplate):
 
   def ownership_nav_click(self, **event_args):
     """This method is called when the link is clicked"""
-    open_form('ownership_models')
+    open_form('ownership_models_v2')
     pass
 
   def outcomes_nav_click(self, **event_args):
